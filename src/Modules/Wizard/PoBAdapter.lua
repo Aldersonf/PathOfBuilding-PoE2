@@ -25,6 +25,7 @@ local function contract(build)
 		{ "spec:SelectAscendClass", build.spec and build.spec.SelectAscendClass },
 		{ "spec:AllocNode", build.spec and build.spec.AllocNode },
 		{ "spec.tree.classNameMap", build.spec and build.spec.tree and build.spec.tree.classNameMap },
+		{ "spec.tree.classes", build.spec and build.spec.tree and build.spec.tree.classes },
 		{ "skillsTab:ProcessSocketGroup", build.skillsTab and build.skillsTab.ProcessSocketGroup },
 		{ "skillsTab.socketGroupList", build.skillsTab and build.skillsTab.socketGroupList },
 		{ "itemsTab:AddItem", build.itemsTab and build.itemsTab.AddItem },
@@ -111,13 +112,48 @@ function Adapter.AllocatedNodeIds(build)
 	return ids
 end
 
--- Gem id by exact gem name, or nil.
-function Adapter.FindGem(build, name)
+-- Classes with their ascendancy names, from the active tree: { { name = "Sorceress", ascendancies = { "Chronomancer", ... } }, ... }
+function Adapter.ClassList(build)
+	local list = { }
+	for _, class in pairs(build.spec.tree.classes) do
+		local ascendancies = { }
+		for ascendClassId, ascendClass in pairs(class.classes) do
+			if ascendClassId ~= 0 then -- 0 is PoB's "None"
+				table.insert(ascendancies, ascendClass.name)
+			end
+		end
+		table.sort(ascendancies)
+		table.insert(list, { name = class.name, ascendancies = ascendancies })
+	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+-- Every obtainable active skill gem: { { gemId, name, tier, weapon }, ... } sorted by name.
+-- Tier 0 entries are skills granted by weapons/items/ascendancies, not gems (PoB's gem tooltip also hides tier 0).
+function Adapter.SkillGemList(build)
+	local list, seen = { }, { }
 	for gemId, gem in pairs(build.data.gems) do
-		if gem.name == name then
-			return gemId
+		if gem.tags and gem.tags.grants_active_skill and not gem.tags.support and (gem.Tier or 0) > 0 and not seen[gem.name] then
+			seen[gem.name] = true
+			table.insert(list, { gemId = gemId, name = gem.name, tier = gem.Tier, weapon = gem.weaponRequirements })
 		end
 	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+-- Gem id by exact gem name, or nil. Some names exist twice (a real gem plus a tier-0 granted variant):
+-- prefer the highest tier, then the lowest id, so the answer never depends on table order.
+function Adapter.FindGem(build, name)
+	local bestId, bestTier
+	for gemId, gem in pairs(build.data.gems) do
+		local tier = gem.Tier or 0
+		if gem.name == name and (not bestId or tier > bestTier or (tier == bestTier and gemId < bestId)) then
+			bestId, bestTier = gemId, tier
+		end
+	end
+	return bestId
 end
 
 -- gems: { { gemId = ..., level = n, quality = n }, ... }. Same group shape ImportTab builds (ImportTab.lua ~L1173/1249).

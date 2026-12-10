@@ -359,6 +359,13 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.viewMode = "COMPARE"
 	end)
 	self.controls.modeCompare.locked = function() return self.viewMode == "COMPARE" end
+	-- Build Wizard (docs/CORE_TOUCHES.md)
+	self.controls.modeWizard = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.modeCompare, "RIGHT" }, { 4, 0, 72, 20 }, "Wizard", function()
+		self.viewMode = "WIZARD"
+	end)
+	self.controls.modeWizard.locked = function() return self.viewMode == "WIZARD" end
+	self.controls.modeWizard.shown = function() return self.buildWizardTab ~= nil end
+	self.controls.modeWizard.tooltipText = "Build Wizard: pick a class and a skill, and get a build from Act 1 to endgame."
 	-- Skills
 	self.controls.mainSkillLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 0, 80, 300, 16 }, "^7Main Skill:")
 	self.controls.mainSocketGroup = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.mainSkillLabel, "BOTTOMLEFT" }, { 0, 2, 300, 18 }, nil, function(index, value)
@@ -552,6 +559,14 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		["Calcs"] = self.calcsTab,
 		["Import"] = self.importTab,
 	}
+	-- Build Wizard (docs/CORE_TOUCHES.md): a wizard error must never stop PoB from opening a build
+	local wizardOk, wizardTab = pcall(function() return new("BuildWizardTab"):BuildWizardTab(self) end)
+	if wizardOk then
+		self.buildWizardTab = wizardTab
+		self.savers["BuildWizard"] = wizardTab
+	else
+		ConPrintf("Build Wizard disabled: %s", tostring(wizardTab))
+	end
 	self.legacyLoaders = { -- Special loaders for legacy sections
 		["Spec"] = self.treeTab,
 	}
@@ -1427,6 +1442,8 @@ function buildMode:OnFrame(inputEvents)
 		self.importTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "NOTES" then
 		self.notesTab:Draw(tabViewPort, inputEvents)
+	elseif self.viewMode == "WIZARD" and self.buildWizardTab then -- Build Wizard (docs/CORE_TOUCHES.md)
+		self.buildWizardTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "PARTY" then
 		self.partyTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "CONFIG" then
@@ -1450,7 +1467,7 @@ function buildMode:OnFrame(inputEvents)
 		end
 	end
 
-	self.unsaved = self.modFlag or self.notesTab.modFlag or self.partyTab.modFlag or self.configTab.modFlag or self.treeTab.modFlag or self.treeTab.searchFlag or self.spec.modFlag or self.skillsTab.modFlag or self.itemsTab.modFlag or self.calcsTab.modFlag
+	self.unsaved = self.modFlag or (self.buildWizardTab and self.buildWizardTab.modFlag) or self.notesTab.modFlag or self.partyTab.modFlag or self.configTab.modFlag or self.treeTab.modFlag or self.treeTab.searchFlag or self.spec.modFlag or self.skillsTab.modFlag or self.itemsTab.modFlag or self.calcsTab.modFlag
 
 	SetDrawLayer(5)
 

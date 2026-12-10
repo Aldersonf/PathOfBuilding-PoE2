@@ -4,6 +4,7 @@ All notable changes to the Build Wizard. Format: [Keep a Changelog](https://keep
 Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 
 ## [Unreleased]
+- New **Wizard** tab (button next to Compare): pick class, ascendancy, main skill (every skill gem, with its tier and weapon) and trade league. Choices are saved with the build. Generate is not active yet.
 
 ## [0.1.0] - 2026-12-10
 Milestone: **Phase 0 - Spike**
