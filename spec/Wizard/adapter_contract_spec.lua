@@ -110,6 +110,32 @@ describe("PoBAdapter contract", function()
 		assert.is_nil(build.spec.allocNodes[node.id])
 	end)
 
+	it("lists classes with their ascendancies", function()
+		local sorceress
+		for _, class in ipairs(Adapter.ClassList(build)) do
+			if class.name == "Sorceress" then sorceress = class end
+		end
+		assert.is_table(sorceress)
+		assert.truthy(table.concat(sorceress.ascendancies, ","):find("Stormweaver", 1, true))
+		assert.is_nil(table.concat(sorceress.ascendancies, ","):find("None", 1, true))
+	end)
+
+	it("lists obtainable active skill gems only, each once", function()
+		local seen = { }
+		for _, skill in ipairs(Adapter.SkillGemList(build)) do
+			assert.is_nil(seen[skill.name], "listed twice: " .. skill.name)
+			seen[skill.name] = true
+			assert.is_true(skill.tier > 0)
+			assert.is_nil(build.data.gems[skill.gemId].tags.support)
+		end
+		assert.is_true(seen["Spark"])
+		assert.is_nil(seen["Mace Strike"]) -- tier 0: granted by maces, not a gem
+	end)
+
+	it("FindGem prefers the real gem over a tier-0 granted variant", function()
+		assert.is_true(build.data.gems[Adapter.FindGem(build, "Spark")].Tier > 0)
+	end)
+
 	it("saves loadout titles in PoB's XML", function()
 		Adapter.NewStageLoadout(build, "01 Act 1")
 		local xml = Adapter.SaveXML(build)
