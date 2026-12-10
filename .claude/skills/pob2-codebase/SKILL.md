@@ -33,10 +33,27 @@ reading the file.** Upstream changes often. The names below are anchors to look 
 
 ## Loadouts
 A loadout bundles one **tree spec**, one **skill set**, one **item set** and one **config set**.
-**Before writing, read how `Build.lua` resolves a loadout from its four sets** (matching titles or IDs) and how the
-"Manage loadouts" list creates them. `LoadoutWriter` must:
-- Create the four sets per stage using the same mechanism the "New loadout" action uses. Call that code path
-  rather than re-implementing it where possible.
+
+**How it actually works (verified #1, upstream `dev` @ 8909711e5):**
+- **Loadouts are never saved.** No loadout object is in the XML. `buildMode:SyncLoadouts()` (`Build.lua` ~L637) rebuilds
+  `self.loadoutsList` from set **titles** every time. It's triggered on load, on set create/copy/rename, and from the dropdown's "Sync".
+- **Rule 1, exact name match:** a tree spec titled `X` is a loadout if an item set, a skill set and a config set are
+  all titled exactly `X`. A kind with **only one set** counts as a match for every loadout (the `oneItem`/`oneSkill`/`oneConfig` shortcut).
+- **Rule 2, link ids:** titles may carry `{id}` or `{a,b}` (alphanumeric + comma only). A tree `Foo {1}` links to any
+  item/skill/config set whose title carries `{1}`. The loadout is named `Foo {1}`.
+- `buildMode:GetLoadoutByName(name)` → `{specId, itemSetId, skillSetId, configSetId}`. First title match wins.
+  `buildMode:SetActiveLoadout(loadout)` switches all four (it returns early if `specId` is nil).
+- `GetSpecList()` prefixes `[<version>] ` to specs **not** on `latestTreeVersion`, so such a spec never name-matches.
+- "New loadout" = `buildMode:NewLoadout(name)` (`Build.lua` ~L779): a new `PassiveSpec(latestTreeVersion)` plus
+  `itemsTab:NewItemSet`, `skillsTab:NewSkillSet` and `configTab:NewConfigSet`, all with the same title, then sync and activate.
+  `CopyLoadout(from, to)` copies all four. Both set `modFlag`.
+
+`LoadoutWriter` must:
+- Create each stage with `buildMode:NewLoadout(name)` (or `CopyLoadout` to carry the previous stage forward), through the adapter.
+- Use **unique plain titles with no `{}`**, since braces switch to link-id mode. Titles must be unique across the build,
+  including the user's own sets (first match wins). Always use `latestTreeVersion`.
+- After creating loadouts, assert `GetLoadoutByName(name)` returns all four ids (none nil). A build with a single
+  set of one kind would otherwise silently share it.
 - Name stages so they sort in order: `01 Act 1 (Lv 1-12)`, `02 Act 2 …`, `08 Endgame`.
 - Not touch the user's existing sets. Generation writes into a fresh build, or after a confirm dialog that
   replaces only wizard-owned sets (tag them, e.g. a `wizard="1"` attribute or title prefix).
