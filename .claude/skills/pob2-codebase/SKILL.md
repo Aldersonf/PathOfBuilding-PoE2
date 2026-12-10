@@ -59,15 +59,30 @@ A loadout bundles one **tree spec**, one **skill set**, one **item set** and one
   replaces only wizard-owned sets (tag them, e.g. a `wizard="1"` attribute or title prefix).
 
 ## Scoring a hypothetical change
-Look at how TreeTab's power report and ItemsTab's comparison tooltips evaluate "with vs. without". They build
-an override (added/removed nodes, swapped item) and call a calculator that returns output without mutating
-the build. Reuse that:
+**Verified #2 (upstream `dev` @ 8909711e5):**
+- `calcs.getMiscCalculator(build)` (`Modules/Calcs.lua` ~L91) runs one base pass and returns `calcFunc, baseOutput`.
+  `calcFunc(override, useFullDPS, fastCalcOptions, skipEHP)` returns a fresh output table and **never mutates the build**.
+- `build.calcsTab:GetMiscCalculator()` (capital G, `CalcsTab.lua` ~L789) returns the **cached** pair made at the end of
+  `CalcsTab:BuildOutput()`. It goes stale after any real change. The UI refreshes it when `build.buildFlag` is set
+  and the next frame runs (`Build.lua` ~L1387). Headless there are no frames, so after mutating the build, call
+  `calcs.getMiscCalculator(build)` again (or `calcsTab:BuildOutput()`), not the cached getter.
+- Override keys (`---@class CalcOverride` in `Calcs.lua` ~L73): `addNodes`/`removeNodes` (sets keyed by node object),
+  `spec`, `repSlotName`+`repItem` (item swap; `repItem=nil` = empty slot), `repRune` (not in the annotation; see
+  `ItemsTab.lua` ~L297), `toggleFlask`, `toggleCharm`, `conditions`, `extraJewelFuncs`, `weaponSet`, `mainSocketGroup`,
+  `skipWeaponSetContexts`.
+- Same patterns as PoB: node power is `calcFunc({ addNodes = { [node] = true } }, useFullDPS)` (`CalcsTab.lua` ~L658).
+  An item compare is `calcFunc({ repSlotName = slot, repItem = item })` (`ItemsTab.lua` ~L2604).
+- `useFullDPS = true` adds `FullDPS`/`SkillDPS` only if the build has skills flagged for Full DPS. Otherwise read the
+  main skill's `TotalDPS`/`CombinedDPS`. For speed in hot loops, `fastCalcOptions` reuses a cached env (as the gem dropdown sort does).
+- **Gems have no override key.** Gem scoring mutates the socket group in place and calls `calcFunc()` with no override,
+  as `GemSelectControl.lua` ~L329/580 does. Do that in the adapter and restore the group afterwards.
+
 ```lua
-local calc, baseOut = build.calcsTab:getMiscCalculator()   -- confirm name/signature in CalcsTab.lua
-local out = calc({ addNodes = { [node] = true } })         -- or repSlotName/repItem for items
+local calcFunc, baseOut = calcs.getMiscCalculator(build)   -- via PoBAdapter only
+local out = calcFunc({ addNodes = { [node] = true } })
 local gain = Score(out) - Score(baseOut)
 ```
-Cache `baseOut` per solver step. Never call full `BuildOutput` inside inner loops.
+Make one calculator per solver step and reuse it. Never call full `BuildOutput` inside inner loops.
 
 ## Creating items
 Items are built from text in PoB's item format (Rarity, name, base, implicits, explicits). Generate that text, then
