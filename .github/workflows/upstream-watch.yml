@@ -18,10 +18,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       UPSTREAM: PathOfBuildingCommunity/PathOfBuilding-PoE2
+      # schedule: build-wizard. Manual run: the branch it was started on (lets a phase branch be checked before merging).
+      BASE: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'build-wizard' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: build-wizard
+          ref: ${{ env.BASE }}
           fetch-depth: 0
 
       - name: Fetch upstream
@@ -47,27 +49,29 @@ jobs:
             git merge --abort || true
           fi
 
-      # Phase 0 issue: replace this with the same setup PoB's own CI uses (LuaJIT + busted versions).
-      - name: Install test tools
-        if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq luajit luarocks
-          sudo luarocks install busted
-
+      # Same container (LuaJIT + busted versions) as PoB's own CI, .github/workflows/test.yml
       - name: Run tests
-        if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1'
+        if: env.UP_TO_DATE == '1' || env.MERGE_OK == '1'
         run: |
-          if bash scripts/run-tests.sh > test.log 2>&1; then echo "TESTS_OK=1" >> "$GITHUB_ENV"; fi
+          if docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/pathofbuildingcommunity/pathofbuilding-tests:latest \
+               sh scripts/run-tests.sh > test.log 2>&1; then echo "TESTS_OK=1" >> "$GITHUB_ENV"; fi
           tail -n 60 test.log > test-tail.log || true
 
       - name: Open sync PR (all green)
         if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1' && env.TESTS_OK == '1'
         run: |
           git push -f origin "$BR"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base build-wizard --head "$BR" \
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BR" \
             --title "Sync with upstream PoB ($(date +%Y-%m-%d))" \
             --body "Upstream dev merged cleanly and all wizard tests pass (contract, boundary, integrity). Review and merge, then cut a patch release." \
             || echo "PR already exists"
+
+      # Nothing to merge but tests are red: our own break, not upstream's. Fail the run instead of opening an issue.
+      - name: Fail on red tests without upstream changes
+        if: env.UP_TO_DATE == '1' && env.TESTS_OK != '1'
+        run: |
+          cat test-tail.log
+          exit 1
 
       - name: Report upstream break
         if: env.UP_TO_DATE != '1' && (env.MERGE_OK != '1' || env.TESTS_OK != '1')
