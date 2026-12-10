@@ -54,7 +54,7 @@ describe("Build Wizard tab", function()
 
 	it("defaults to the supported slice and labels everything else coming soon", function()
 		local tab = build.buildWizardTab
-		assert.are.same({ class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark", league = "Standard" }, tab.input)
+		assert.are.same({ class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }, tab.input)
 		assert.is_true(tab:IsSelectionSupported())
 		assert.are.equal("Spark", tab.controls.skillDrop:GetSelValue().name)
 		assert.is_nil(labelOf(tab.controls.skillDrop, "Spark"):find("coming soon", 1, true))
@@ -85,7 +85,9 @@ describe("Build Wizard tab", function()
 		selectByName(tab.controls.classDrop, "Ranger")
 		selectByName(tab.controls.ascendDrop, "Deadeye")
 		selectByName(tab.controls.skillDrop, "Lightning Arrow")
-		tab.controls.leagueEdit:SetText("Hardcore", true)
+		tab.leagues = { "Standard", "Hardcore" }
+		tab:RefreshLeagues()
+		tab.controls.leagueDrop:SetSel(2)
 		local xml = build:SaveDB("wizard tab")
 		xml = xml:gsub("(<BuildWizard [^>]-)/>", "%1><FutureSection keep=\"yes\"/></BuildWizard>")
 		assert.truthy(xml:find("FutureSection", 1, true))
@@ -95,6 +97,55 @@ describe("Build Wizard tab", function()
 		assert.are.same({ class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow", league = "Hardcore" }, loaded.input)
 		assert.are.equal("Deadeye", loaded.controls.ascendDrop:GetSelValue().name)
 		assert.truthy(build:SaveDB("again"):find('<FutureSection keep="yes"/>', 1, true))
+	end)
+
+	describe("trade league list", function()
+		local realDownload
+		before_each(function() realDownload = launch.DownloadPage end)
+		after_each(function() launch.DownloadPage = realDownload end)
+
+		-- Fakes the trade site's reply; PoB's own TradeQueryRequests:FetchLeagues parses it.
+		local function tradeSiteReplies(body, errMsg)
+			launch.DownloadPage = function(_, url, callback)
+				assert.truthy(url:find("api/trade2/data/leagues", 1, true))
+				callback(body and { body = body }, errMsg)
+			end
+		end
+
+		it("lists PoE2 leagues newest first, permanent leagues last, and defaults to the newest", function()
+			tradeSiteReplies([[{"result":[{"id":"Standard","realm":"poe2"},{"id":"Test League","realm":"poe2"},
+				{"id":"Hardcore","realm":"poe2"},{"id":"HC Test League","realm":"poe2"},{"id":"PoE1 League","realm":"pc"}]}]])
+			local tab = build.buildWizardTab
+			tab:StartLeagueFetch()
+			assert.are.same({ "Test League", "HC Test League", "Standard", "Hardcore" }, tab.controls.leagueDrop.list)
+			assert.are.equal("Test League", tab.input.league)
+			assert.are.equal("Test League", tab.controls.leagueDrop:GetSelValue())
+			assert.is_nil(tab.leagueNote)
+		end)
+
+		it("falls back to the permanent leagues when the trade site can't be reached", function()
+			tradeSiteReplies(nil, "timeout")
+			local tab = build.buildWizardTab
+			tab:StartLeagueFetch()
+			assert.are.same({ "Standard", "Hardcore" }, tab.controls.leagueDrop.list)
+			assert.are.equal("Standard", tab.input.league)
+			assert.truthy(tab.leagueNote:find("Couldn't reach", 1, true))
+		end)
+
+		it("keeps a saved league that is no longer listed, and fetches only once", function()
+			local calls = 0
+			launch.DownloadPage = function(_, _, callback)
+				calls = calls + 1
+				callback({ body = [[{"result":[{"id":"Standard","realm":"poe2"},{"id":"Hardcore","realm":"poe2"}]}]] })
+			end
+			local tab = build.buildWizardTab
+			tab.input.league = "Old League"
+			tab:StartLeagueFetch()
+			tab:StartLeagueFetch()
+			assert.are.equal(1, calls)
+			assert.are.same({ "Old League", "Standard", "Hardcore" }, tab.controls.leagueDrop.list)
+			assert.are.equal("Old League", tab.input.league)
+		end)
 	end)
 
 	it("shows the update message and no pickers when the self-test fails", function()
