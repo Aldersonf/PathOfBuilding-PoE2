@@ -78,7 +78,7 @@ A loadout bundles one **tree spec**, one **skill set**, one **item set** and one
   as `GemSelectControl.lua` ~L329/580 does. Do that in the adapter and restore the group afterwards.
 
 ```lua
-local calcFunc, baseOut = calcs.getMiscCalculator(build)   -- via PoBAdapter only
+local calcFunc, baseOut = Adapter.Calculator(build)   -- wraps calcs.getMiscCalculator
 local out = calcFunc({ addNodes = { [node] = true } })
 local gain = Score(out) - Score(baseOut)
 ```
