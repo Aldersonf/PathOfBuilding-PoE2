@@ -24,7 +24,9 @@ function BuildWizardTabClass:BuildWizardTab(build)
 	self:Control()
 	self.build = build
 	local first = Supported.pairs[1]
-	self.input = { class = first.class, ascendancy = first.ascendancy, skill = first.skill, league = "Standard" }
+	-- league stays nil until the trade site's list arrives (then: newest league) or a saved build sets it
+	self.input = { class = first.class, ascendancy = first.ascendancy, skill = first.skill }
+	self.leagues = { }
 	self.unknownNodes = { }
 
 	self.selfTestOk, self.selfTestProblems = Adapter.SelfTest(build)
@@ -62,11 +64,14 @@ function BuildWizardTabClass:BuildWizardTab(build)
 		.. "The weapon shown is the weapon type the skill needs.")
 
 	self.controls.leagueLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.skillLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Trade league:")
-	self.controls.leagueEdit = new("EditControl"):EditControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, self.input.league, nil, nil, 50, function(buf)
-		self.input.league = buf
+	self.controls.leagueDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, { }, function(_, value)
+		self.input.league = value
 		self.modFlag = true
+	end, "The trade league this build is for. The wizard assumes you can buy items, but never assumes prices.\n"
+		.. "The list comes from the trade site, newest league first.")
+	self.controls.leagueNote = new("LabelControl"):LabelControl({ "LEFT", self.controls.leagueDrop, "RIGHT" }, { 8, 0, 0, 14 }, function()
+		return self.leagueNote or ""
 	end)
-	self.controls.leagueEdit.tooltipText = "The trade league this build is for. The wizard assumes you can buy items, but never assumes prices."
 
 	self.controls.generate = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 0, 36, 120, 24 }, "Generate", function() end)
 	self.controls.generate.enabled = function() return false end
@@ -101,7 +106,41 @@ function BuildWizardTabClass:RefreshPickers()
 	self.controls.ascendDrop:SelByValue(self.input.ascendancy, "name")
 	self.controls.skillDrop:SetList(skillItems)
 	self.controls.skillDrop:SelByValue(self.input.skill, "name")
-	self.controls.leagueEdit:SetText(self.input.league)
+	self:RefreshLeagues()
+end
+
+-- The fetched list, plus a saved league that isn't in it (e.g. a league that has ended), so a saved choice is never lost.
+function BuildWizardTabClass:RefreshLeagues()
+	local list = { }
+	for _, league in ipairs(self.leagues) do
+		t_insert(list, league)
+	end
+	if self.input.league and not isValueInArray(list, self.input.league) then
+		t_insert(list, 1, self.input.league)
+	end
+	self.input.league = self.input.league or list[1]
+	self.controls.leagueDrop:SetList(list)
+	self.controls.leagueDrop:SelByValue(self.input.league)
+end
+
+-- Asks the trade site for the league list once, the first time the tab is shown (not on every build load).
+function BuildWizardTabClass:StartLeagueFetch()
+	if self.leagueFetchStarted then
+		return
+	end
+	self.leagueFetchStarted = true
+	self.leagueNote = "^8Loading leagues..."
+	local ok, err = pcall(Adapter.FetchTradeLeagues, function(leagues, errMsg)
+		self.leagues = leagues
+		self.leagueNote = errMsg and "^8Couldn't reach the trade site, showing the permanent leagues." or nil
+		self:RefreshLeagues()
+	end)
+	if not ok then
+		ConPrintf("Build Wizard league fetch failed: %s", tostring(err))
+		self.leagues = { "Standard", "Hardcore" }
+		self.leagueNote = "^8Couldn't reach the trade site, showing the permanent leagues."
+		self:RefreshLeagues()
+	end
 end
 
 function BuildWizardTabClass:IsSelectionSupported()
@@ -154,6 +193,9 @@ function BuildWizardTabClass:Draw(viewPort, inputEvents)
 	self.y = viewPort.y
 	self.width = viewPort.width
 	self.height = viewPort.height
+	if self.selfTestOk then
+		self:StartLeagueFetch()
+	end
 	self:ProcessControlsInput(inputEvents, viewPort)
 	main:DrawBackground(viewPort)
 	self:DrawControls(viewPort)
