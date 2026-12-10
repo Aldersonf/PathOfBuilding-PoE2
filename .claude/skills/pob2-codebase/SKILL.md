@@ -48,6 +48,15 @@ A loadout bundles one **tree spec**, one **skill set**, one **item set** and one
   `itemsTab:NewItemSet`, `skillsTab:NewSkillSet` and `configTab:NewConfigSet`, all with the same title, then sync and activate.
   `CopyLoadout(from, to)` copies all four. Both set `modFlag`.
 
+- **Proven by `spec/Wizard/spike_spec.lua` (#3):** two adapter-built loadouts survive `SaveDB` → reload with tree, class,
+  ascendancy, gems, items and Life identical.
+- Class/ascendancy are **per tree spec** (each `<Spec>` carries `classId`/`ascendClassId`).
+- **Build-wide, not per loadout:** `characterLevel` and `mainSocketGroup` (`<Build>` attributes, `Build.lua` ~L1180).
+  With `characterLevelAutoMode` on (the default), `EstimatePlayerProgress` (`Build.lua` ~L1025) re-estimates the level
+  from the active tree's points on the next UI frame. Headless, run a frame (`runCallback("OnFrame")`) after switching
+  before trusting level-dependent output. LoadoutWriter must keep the main skill at the **same group index in every stage**.
+- A new build already has a `Default` loadout (tree "Default", item set "Default", untitled skill/config set 1).
+
 `LoadoutWriter` must:
 - Create each stage with `buildMode:NewLoadout(name)` (or `CopyLoadout` to carry the previous stage forward), through the adapter.
 - Use **unique plain titles with no `{}`**, since braces switch to link-id mode. Titles must be unique across the build,
