@@ -19,12 +19,13 @@ MINGW*|MSYS*|CYGWIN*)
 	# Windows: stock LuaJIT can't parse PoB's `+=`; use a frontend linked to PoB's runtime/lua51.dll (scripts/win/pobluajit.c).
 	[ -n "${POB_LUA:-}" ] || LUA="$HOME/pob-luajit/pobluajit.exe"
 	[ -x "$LUA" ] || { echo "PoB Lua frontend not found at $LUA - build it, see scripts/win/pobluajit.c"; exit 2; }
-	# shortcut: assumes busted was installed with `luarocks install busted` into ~/.luarocks; set LUA_PATH/LUA_CPATH yourself otherwise
+	# shortcut: assumes busted was installed with `luarocks install busted` into ~/.luarocks; add your rocks tree to LUA_PATH otherwise.
+	# Prepended, not defaulted: a LuaJIT installer may already set LUA_PATH without these.
 	ROCKS="$(cygpath -w "$HOME/.luarocks")"
 	RUNTIME="$(cygpath -w "$PWD/runtime")"
 	export PATH="$PWD/runtime:$HOME/.luarocks/bin:$PATH"
-	export LUA_PATH="${LUA_PATH:-$ROCKS\\share\\lua\\5.1\\?.lua;$ROCKS\\share\\lua\\5.1\\?\\init.lua;;}"
-	export LUA_CPATH="${LUA_CPATH:-$RUNTIME\\?.dll;$ROCKS\\lib\\lua\\5.1\\?.dll;;}"
+	export LUA_PATH="$ROCKS\\share\\lua\\5.1\\?.lua;$ROCKS\\share\\lua\\5.1\\?\\init.lua;${LUA_PATH:-;}"
+	export LUA_CPATH="$RUNTIME\\?.dll;$ROCKS\\lib\\lua\\5.1\\?.dll;${LUA_CPATH:-;}"
 	BUSTED=busted.bat
 	;;
 esac
