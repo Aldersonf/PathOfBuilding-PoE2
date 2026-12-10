@@ -1,0 +1,160 @@
+-- Build Wizard tab: the player picks class, ascendancy, main skill and trade league, then presses Generate.
+-- PoB data comes only through PoBAdapter. Generate is enabled once the generator exists (issue #10).
+local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
+local Supported = LoadModule("Data/Wizard/Supported")
+local t_insert = table.insert
+
+local COMING_SOON = " ^8(coming soon)"
+
+-- nil in a query matches anything, so this also answers "does any supported pair use this class?"
+local function isSupported(class, ascendancy, skill)
+	for _, pair in ipairs(Supported.pairs) do
+		if (not class or pair.class == class) and (not ascendancy or pair.ascendancy == ascendancy) and (not skill or pair.skill == skill) then
+			return true
+		end
+	end
+	return false
+end
+
+---@class BuildWizardTab: ControlHost, Control
+local BuildWizardTabClass = newClass("BuildWizardTab", "ControlHost", "Control")
+
+function BuildWizardTabClass:BuildWizardTab(build)
+	self:ControlHost()
+	self:Control()
+	self.build = build
+	local first = Supported.pairs[1]
+	self.input = { class = first.class, ascendancy = first.ascendancy, skill = first.skill, league = "Standard" }
+	self.unknownNodes = { }
+
+	self.selfTestOk, self.selfTestProblems = Adapter.SelfTest(build)
+	self.controls.status = new("LabelControl"):LabelControl({ "TOPLEFT", self, "TOPLEFT" }, { 8, 8, 0, 16 }, function()
+		return self:StatusText()
+	end)
+	if not self.selfTestOk then
+		ConPrintf("Build Wizard self-test failed:\n%s", table.concat(self.selfTestProblems, "\n"))
+		return self
+	end
+
+	self.classList = Adapter.ClassList(build)
+	self.skillList = Adapter.SkillGemList(build)
+
+	self.controls.classLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self, "TOPLEFT" }, { 8, 40, 0, 16 }, "^7Class:")
+	self.controls.classDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.classLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, { }, function(_, value)
+		self.input.class = value.name
+		self.input.ascendancy = nil
+		self:RefreshPickers()
+		self.modFlag = true
+	end, "Your character's class. Every class can use every skill.")
+
+	self.controls.ascendLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.classLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Ascendancy:")
+	self.controls.ascendDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.ascendLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, { }, function(_, value)
+		self.input.ascendancy = value.name
+		self.modFlag = true
+	end, "A specialisation of your class, unlocked during the campaign. Each one has its own small passive tree.")
+
+	self.controls.skillLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.ascendLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Main skill:")
+	self.controls.skillDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.skillLabel, "TOPLEFT" }, { 110, 0, 420, 18 }, { }, function(_, value)
+		self.input.skill = value.name
+		self.modFlag = true
+	end, "The skill the whole build is planned around. Type to search.\n"
+		.. "Tier is the gem's tier in Path of Building's data: higher-tier skills become available later in the campaign.\n"
+		.. "The weapon shown is the weapon type the skill needs.")
+
+	self.controls.leagueLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.skillLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Trade league:")
+	self.controls.leagueEdit = new("EditControl"):EditControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, self.input.league, nil, nil, 50, function(buf)
+		self.input.league = buf
+		self.modFlag = true
+	end)
+	self.controls.leagueEdit.tooltipText = "The trade league this build is for. The wizard assumes you can buy items, but never assumes prices."
+
+	self.controls.generate = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 0, 36, 120, 24 }, "Generate", function() end)
+	self.controls.generate.enabled = function() return false end
+	self.controls.generate.tooltipText = "Generating a build is being built. It arrives in the next update."
+
+	self:RefreshPickers()
+	return self
+end
+
+-- Rebuilds the three lists from the current input and selects the current values.
+function BuildWizardTabClass:RefreshPickers()
+	local classItems, ascendItems, skillItems = { }, { }, { }
+	local classEntry
+	for _, class in ipairs(self.classList) do
+		t_insert(classItems, { label = class.name .. (isSupported(class.name) and "" or COMING_SOON), name = class.name })
+		if class.name == self.input.class then
+			classEntry = class
+		end
+	end
+	for _, name in ipairs(classEntry and classEntry.ascendancies or { }) do
+		t_insert(ascendItems, { label = name .. (isSupported(self.input.class, name) and "" or COMING_SOON), name = name })
+	end
+	for _, skill in ipairs(self.skillList) do
+		local detail = string.format("^7  -  Tier %d, %s", skill.tier, skill.weapon or "no weapon requirement")
+		t_insert(skillItems, { label = skill.name .. detail .. (isSupported(nil, nil, skill.name) and "" or COMING_SOON), name = skill.name })
+	end
+	self.input.ascendancy = self.input.ascendancy or (ascendItems[1] and ascendItems[1].name)
+
+	self.controls.classDrop:SetList(classItems)
+	self.controls.classDrop:SelByValue(self.input.class, "name")
+	self.controls.ascendDrop:SetList(ascendItems)
+	self.controls.ascendDrop:SelByValue(self.input.ascendancy, "name")
+	self.controls.skillDrop:SetList(skillItems)
+	self.controls.skillDrop:SelByValue(self.input.skill, "name")
+	self.controls.leagueEdit:SetText(self.input.league)
+end
+
+function BuildWizardTabClass:IsSelectionSupported()
+	return isSupported(self.input.class, self.input.ascendancy, self.input.skill)
+end
+
+function BuildWizardTabClass:StatusText()
+	if not self.selfTestOk then
+		return "^1The Build Wizard needs an update for this version of Path of Building. Your builds and Path of Building are unaffected."
+	end
+	if not self:IsSelectionSupported() then
+		return "^7Pick a class, an ascendancy and a main skill. ^8This combination is coming soon; for now the wizard supports "
+			.. Supported.pairs[1].class .. " / " .. Supported.pairs[1].ascendancy .. " with " .. Supported.pairs[1].skill .. "."
+	end
+	return "^7Pick a class, an ascendancy and a main skill, then press Generate."
+end
+
+-- Inputs live in a <BuildWizard> section. Child nodes we don't know (from a newer wizard) are kept untouched.
+function BuildWizardTabClass:Load(xml)
+	local a = xml.attrib or { }
+	self.input.class = a.class or self.input.class
+	self.input.ascendancy = a.ascendancy or self.input.ascendancy
+	self.input.skill = a.skill or self.input.skill
+	self.input.league = a.league or self.input.league
+	self.unknownNodes = { }
+	for _, node in ipairs(xml) do
+		t_insert(self.unknownNodes, node)
+	end
+	if self.selfTestOk then
+		self:RefreshPickers()
+	end
+	self.modFlag = false
+end
+
+function BuildWizardTabClass:Save(xml)
+	xml.attrib = {
+		class = self.input.class,
+		ascendancy = self.input.ascendancy,
+		skill = self.input.skill,
+		league = self.input.league,
+	}
+	for _, node in ipairs(self.unknownNodes) do
+		t_insert(xml, node)
+	end
+	self.modFlag = false
+end
+
+function BuildWizardTabClass:Draw(viewPort, inputEvents)
+	self.x = viewPort.x
+	self.y = viewPort.y
+	self.width = viewPort.width
+	self.height = viewPort.height
+	self:ProcessControlsInput(inputEvents, viewPort)
+	main:DrawBackground(viewPort)
+	self:DrawControls(viewPort)
+end
