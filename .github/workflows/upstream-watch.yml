@@ -1,0 +1,86 @@
+name: Upstream compatibility watch
+# Daily: merge latest upstream PoB2 into a temp branch, run all wizard tests,
+# then open a sync PR (green) or an upstream-break issue (conflict / red).
+# NOTE: scheduled workflows are disabled in forks until you enable Actions in the fork's Actions tab.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: PathOfBuildingCommunity/PathOfBuilding-PoE2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: build-wizard
+          fetch-depth: 0
+
+      - name: Fetch upstream
+        run: |
+          git config user.name  "upstream-watch[bot]"
+          git config user.email "upstream-watch@users.noreply.github.com"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch upstream dev
+          if git merge-base --is-ancestor upstream/dev HEAD; then
+            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"; echo "Already up to date."
+          fi
+
+      - name: Merge upstream into sync branch
+        if: env.UP_TO_DATE != '1'
+        id: merge
+        run: |
+          BR="sync/upstream-$(date +%Y%m%d)"
+          echo "BR=$BR" >> "$GITHUB_ENV"
+          git checkout -b "$BR"
+          if git merge --no-edit upstream/dev > merge.log 2>&1; then
+            echo "MERGE_OK=1" >> "$GITHUB_ENV"
+          else
+            git merge --abort || true
+          fi
+
+      # Phase 0 issue: replace this with the same setup PoB's own CI uses (LuaJIT + busted versions).
+      - name: Install test tools
+        if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit luarocks
+          sudo luarocks install busted
+
+      - name: Run tests
+        if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1'
+        run: |
+          if bash scripts/run-tests.sh > test.log 2>&1; then echo "TESTS_OK=1" >> "$GITHUB_ENV"; fi
+          tail -n 60 test.log > test-tail.log || true
+
+      - name: Open sync PR (all green)
+        if: env.UP_TO_DATE != '1' && env.MERGE_OK == '1' && env.TESTS_OK == '1'
+        run: |
+          git push -f origin "$BR"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base build-wizard --head "$BR" \
+            --title "Sync with upstream PoB ($(date +%Y-%m-%d))" \
+            --body "Upstream dev merged cleanly and all wizard tests pass (contract, boundary, integrity). Review and merge, then cut a patch release." \
+            || echo "PR already exists"
+
+      - name: Report upstream break
+        if: env.UP_TO_DATE != '1' && (env.MERGE_OK != '1' || env.TESTS_OK != '1')
+        run: |
+          {
+            echo "The daily upstream watch found a problem merging latest PoB2 \`dev\`."
+            echo
+            if [ "${MERGE_OK:-}" != "1" ]; then echo "### Merge conflict"; echo '```'; tail -n 40 merge.log; echo '```'; fi
+            if [ -f test-tail.log ]; then echo "### Failing tests (tail)"; echo '```'; cat test-tail.log; echo '```'; fi
+            echo
+            echo "Fix in \`src/Modules/Wizard/PoBAdapter.lua\` or the hooks in \`docs/CORE_TOUCHES.md\` (see upstream-compatibility skill)."
+          } > body.md
+          gh label create upstream-break --repo "$GITHUB_REPOSITORY" --color B60205 --description "Upstream PoB change broke the wizard" 2>/dev/null || true
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --label upstream-break --state open --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "Upstream break $(date +%Y-%m-%d)" --label "upstream-break,wizard" --body-file body.md; fi
