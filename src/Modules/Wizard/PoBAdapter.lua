@@ -31,8 +31,7 @@ local function contract(build)
 		{ "itemsTab:AddItem", build.itemsTab and build.itemsTab.AddItem },
 		{ "itemsTab:PopulateSlots", build.itemsTab and build.itemsTab.PopulateSlots },
 		{ "itemsTab.slots", build.itemsTab and build.itemsTab.slots },
-		{ "calcs.getMiscCalculator", build.calcsTab and build.calcsTab.calcs and build.calcsTab.calcs.getMiscCalculator },
-	}
+		{ "calcs.getMiscCalculator", build.calcsTab and build.calcsTab.calcs and build.calcsTab.calcs.getMiscCalculator },	}
 end
 
 -- Returns ok, problems (list of plain strings). Never raises.
@@ -141,6 +140,26 @@ function Adapter.SkillGemList(build)
 	end
 	table.sort(list, function(a, b) return a.name < b.name end)
 	return list
+end
+
+-- PoE2 trade leagues from the trade site, async: callback(leagues, errMsg). Same request and ordering as PoB's trade
+-- search (TradeQuery.lua ~L64, ~L476-490): newest leagues first, then Standard and Hardcore. On failure PoB's
+-- TradeQueryRequests:FetchLeagues already passes its fallback { "Standard", "Hardcore" } with errMsg.
+function Adapter.FetchTradeLeagues(callback)
+	if not main.api then -- FetchLeagues reads main.api.authToken; TradeQuery creates it the same way
+		main.api = new("PoEAPI"):PoEAPI(main.lastToken, main.lastRefreshToken, main.tokenExpiry)
+	end
+	new("TradeQueryRequests"):TradeQueryRequests():FetchLeagues("poe2", function(leagues, errMsg)
+		local sorted = { }
+		for _, league in ipairs(leagues or { }) do
+			if league ~= "Standard" and league ~= "Hardcore" then
+				table.insert(sorted, league)
+			end
+		end
+		table.insert(sorted, "Standard")
+		table.insert(sorted, "Hardcore")
+		callback(sorted, errMsg)
+	end)
 end
 
 -- Gem id by exact gem name, or nil. Some names exist twice (a real gem plus a tier-0 granted variant):
