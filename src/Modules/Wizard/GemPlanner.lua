@@ -2,6 +2,7 @@
 -- a support that PoB shows no gain for is never socketed.
 local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
 local Score = LoadModule("Modules/Wizard/Score")
+local Solver = LoadModule("Data/Wizard/Solver")
 
 local GemPlanner = { }
 
@@ -11,6 +12,52 @@ function GemPlanner.AddMainSkill(build, skillName, charLevel)
 	local level = Adapter.GemLevelFor(build, gemId, charLevel)
 	local group = Adapter.AddSkillGroup(build, { { gemId = gemId, level = level } }, { label = "Main skill", main = true })
 	return group, string.format("%s at gem level %d (the highest a level %d character can use).", skillName, level, charLevel)
+end
+
+local function shared(a, b, names)
+	local count = 0
+	for _, name in ipairs(names) do
+		if a[name] and b[name] then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- Same weapon type (leveling-plan hard rule): both need no weapon (e.g. spells), or they share a weapon type.
+local function sameWeapon(main, candidate)
+	if not main.weaponTypes or not candidate.weaponTypes then
+		return not main.weaponTypes and not candidate.weaponTypes
+	end
+	for name in pairs(main.weaponTypes) do
+		if candidate.weaponTypes[name] then
+			return true
+		end
+	end
+	return false
+end
+
+-- Temp skill for a stage where the main skill isn't usable yet: a skill of tier <= maxTier with the main skill's weapon
+-- type, ranked by shared damage types, then shared delivery, then PoB DPS (Solver.tempSkill). `group` holds the main skill
+-- slot to try candidates in. Only damage skills (PoB SkillType Damage or Attack) count. Returns the picked skill info or nil.
+-- shortcut: with no weapon equipped every attack scores 0 DPS, so attack ties fall to name order; pass the stage's weapon
+-- in when attack builds are widened in.
+function GemPlanner.PickTempSkill(build, group, mainName, maxTier, charLevel)
+	local main = Adapter.SkillInfo(build, assert(Adapter.FindGem(build, mainName), "no skill gem named " .. tostring(mainName)))
+	local evaluate = Adapter.Evaluator(build)
+	local best
+	for _, candidate in ipairs(Adapter.SkillGemList(build)) do
+		if candidate.tier <= maxTier and candidate.name ~= mainName and (candidate.types.Damage or candidate.types.Attack) and sameWeapon(main, candidate) then
+			local key = { shared(main.types, candidate.types, Solver.tempSkill.damageTypes), shared(main.types, candidate.types, Solver.tempSkill.deliveryTypes) }
+			if not best or key[1] > best.key[1] or (key[1] == best.key[1] and key[2] >= best.key[2]) then
+				local stats = Adapter.TrySkill(build, evaluate, group, candidate.gemId, Adapter.GemLevelFor(build, candidate.gemId, charLevel))
+				if not best or key[1] > best.key[1] or key[2] > best.key[2] or stats.dps > best.stats.dps then
+					best = { info = candidate, key = key, stats = stats }
+				end
+			end
+		end
+	end
+	return best and best.info
 end
 
 -- Fills up to `sockets` support sockets with supports of tier <= maxTier. Returns "why" lines and the picks { name, tier }.
