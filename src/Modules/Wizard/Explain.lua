@@ -89,6 +89,10 @@ function Explain.Notes(input, results)
 		for _, why in ipairs(result.questWhys) do
 			line(lines, "%s", why)
 		end
+		line(lines, "")
+		line(lines, "What these numbers assume: the quest rewards you have by the end of %s and that point's resistance penalty.", result.stage.name)
+		line(lines, "Nothing else on the Configuration tab is turned on: no charges, buffs, enemy ailments or special conditions,")
+		line(lines, "because nothing in this loadout guarantees them. Real damage can be higher when you have them.")
 	end
 	return table.concat(lines, "\n")
 end

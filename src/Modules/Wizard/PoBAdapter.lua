@@ -363,6 +363,22 @@ function Adapter.GetConfig(build, var)
 	return configTab.configSets[configTab.activeConfigSetId].input[var]
 end
 
+-- Every option on the active config set whose value differs from PoB's default (ConfigTab defaultState), sorted by var:
+-- { { var, value }, ... }. An option with no input counts as default.
+function Adapter.ConfigDeviations(build)
+	local configTab = build.configTab
+	local input = configTab.configSets[configTab.activeConfigSetId].input
+	local list = { }
+	for var in pairs(configTab.varControls) do
+		local value = input[var]
+		if value ~= nil and value ~= configTab.defaultState[var] then
+			table.insert(list, { var = var, value = value })
+		end
+	end
+	table.sort(list, function(a, b) return a.var < b.var end)
+	return list
+end
+
 -- Picks the entry of PoB's "Elemental Resistance penalty" option whose label names actName ("Act 1 (0%)", "Endgame (-60%)").
 function Adapter.SetResistancePenalty(build, actName)
 	for _, entry in ipairs(build.configTab.varControls.resistancePenalty.list) do

@@ -30,6 +30,16 @@ describe("Wizard config planner: quest rewards", function()
 				end
 			end
 			assert.are.equal(reachedChoices, #whys, "one Notes line per reward choice")
+			local records, unproven = ConfigPlanner.Evidence(build, stage)
+			assert.are.same({ }, unproven)
+			assert.are.equal(#Adapter.ConfigDeviations(build), #records, "one evidence record per non-default option")
+		end)
+
+		it(stage.name .. ": an option nothing in the build provides is reported as unproven", function()
+			ConfigPlanner.SetCampaign(build, stage)
+			Adapter.SetConfig(build, "usePowerCharges", true)
+			local _, unproven = ConfigPlanner.Evidence(build, stage)
+			assert.are.same({ "usePowerCharges = true" }, unproven)
 		end)
 	end
 end)

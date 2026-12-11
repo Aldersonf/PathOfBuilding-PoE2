@@ -52,4 +52,36 @@ function ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	return whys
 end
 
+-- Evidence for every config option that differs from PoB's default (config-planning skill). Returns records
+-- { option, value, source } for what the stage explains, and the options nothing explains (must be empty to ship).
+-- Only the stage's campaign progress is a source so far: PoB 0.24.0 parses no charge generators or other "gain X"
+-- modifiers, so no tree, gem or item source can be proven yet and every other option stays at PoB's default.
+function ConfigPlanner.Evidence(build, stage)
+	local quests = { }
+	for _, quest in ipairs(Adapter.QuestRewardOptions(build)) do
+		quests[quest.var] = quest
+	end
+	local records, unproven = { }, { }
+	for _, option in ipairs(Adapter.ConfigDeviations(build)) do
+		local quest = quests[option.var]
+		local source
+		if option.var == "resistancePenalty" then
+			source = "the resistance penalty in " .. stage.penaltyAct
+		elseif quest then
+			local reached = quest.areaLevel <= stage.areaLevel
+			-- a reached reward is taken (a choice is set), an unreached one is off / "None"
+			local taken = option.value ~= "None" and option.value ~= false
+			if taken == reached then
+				source = reached and "quest reward reached by the end of " .. stage.name or "quest reward not reached yet"
+			end
+		end
+		if source then
+			table.insert(records, { option = option.var, value = option.value, source = source })
+		else
+			table.insert(unproven, option.var .. " = " .. tostring(option.value))
+		end
+	end
+	return records, unproven
+end
+
 return ConfigPlanner
