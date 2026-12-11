@@ -3,18 +3,23 @@
 local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
 local Supported = LoadModule("Data/Wizard/Supported")
 local Planner = LoadModule("Modules/Wizard/Planner")
+local GemPlanner = LoadModule("Modules/Wizard/GemPlanner")
 local t_insert = table.insert
 
 local COMING_SOON = " ^8(coming soon)"
 
--- nil in a query matches anything, so this also answers "does any supported pair use this class?"
-local function isSupported(class, ascendancy, skill)
-	for _, pair in ipairs(Supported.pairs) do
-		if (not class or pair.class == class) and (not ascendancy or pair.ascendancy == ascendancy) and (not skill or pair.skill == skill) then
-			return true
+local NOT_MAIN = " ^8(utility skill, not a main skill)"
+
+-- skill: an entry of Adapter.SkillGemList. nil if the generator supports it as the main skill, else the label suffix.
+local function unsupportedLabel(skill)
+	for _, name in ipairs(Supported.comingSoonTypes) do
+		if skill.types[name] then
+			return COMING_SOON
 		end
 	end
-	return false
+	if not GemPlanner.IsMainSkill(skill) then
+		return NOT_MAIN
+	end
 end
 
 ---@class BuildWizardTab: ControlHost, Control
@@ -24,7 +29,7 @@ function BuildWizardTabClass:BuildWizardTab(build)
 	self:ControlHost()
 	self:Control()
 	self.build = build
-	local first = Supported.pairs[1]
+	local first = Supported.default
 	-- league stays nil until the trade site's list arrives (then: newest league) or a saved build sets it
 	self.input = { class = first.class, ascendancy = first.ascendancy, skill = first.skill }
 	self.leagues = { }
@@ -54,7 +59,7 @@ function BuildWizardTabClass:BuildWizardTab(build)
 	self.controls.ascendDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.ascendLabel, "TOPLEFT" }, { 110, 0, 250, 18 }, { }, function(_, value)
 		self.input.ascendancy = value.name
 		self.modFlag = true
-	end, "A specialisation of your class, unlocked during the campaign. Each one has its own small passive tree.")
+	end, "A specialisation of your class, unlocked during the campaign. Each one has its own small passive tree.\n\"Pick for me\" builds the endgame with each one and keeps the one Path of Building rates best.")
 
 	self.controls.skillLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.ascendLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Main skill:")
 	self.controls.skillDrop = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.skillLabel, "TOPLEFT" }, { 110, 0, 420, 18 }, { }, function(_, value)
@@ -97,17 +102,20 @@ function BuildWizardTabClass:RefreshPickers()
 	local classItems, ascendItems, skillItems = { }, { }, { }
 	local classEntry
 	for _, class in ipairs(self.classList) do
-		t_insert(classItems, { label = class.name .. (isSupported(class.name) and "" or COMING_SOON), name = class.name })
+		t_insert(classItems, { label = class.name, name = class.name })
 		if class.name == self.input.class then
 			classEntry = class
 		end
 	end
 	for _, name in ipairs(classEntry and classEntry.ascendancies or { }) do
-		t_insert(ascendItems, { label = name .. (isSupported(self.input.class, name) and "" or COMING_SOON), name = name })
+		t_insert(ascendItems, { label = name, name = name })
+	end
+	if classEntry then
+		t_insert(ascendItems, { label = Planner.PICK_ASCENDANCY .. " ^8(tries each one, takes longer)", name = Planner.PICK_ASCENDANCY })
 	end
 	for _, skill in ipairs(self.skillList) do
 		local detail = string.format("^7  -  Tier %d, %s", skill.tier, skill.weapon or "no weapon requirement")
-		t_insert(skillItems, { label = skill.name .. detail .. (isSupported(nil, nil, skill.name) and "" or COMING_SOON), name = skill.name })
+		t_insert(skillItems, { label = skill.name .. detail .. (unsupportedLabel(skill) or ""), name = skill.name })
 	end
 	self.input.ascendancy = self.input.ascendancy or (ascendItems[1] and ascendItems[1].name)
 
@@ -158,7 +166,7 @@ end
 function BuildWizardTabClass:Generate()
 	local ok, result = pcall(Planner.Generate, self.build, copyTable(self.input))
 	if ok then
-		self.resultText = string.format("^2Done: %d loadouts added and \"%s\" is loaded. ^7Open the Notes tab to see what to do.", #result.stages, result.stages[1].title)
+		self.resultText = string.format("^2Done: %d loadouts added (%s) and \"%s\" is loaded. ^7Open the Notes tab to see what to do.", #result.stages, result.ascendancy, result.stages[1].title)
 	else
 		ConPrintf("Build Wizard generation failed: %s", tostring(result))
 		-- shortcut: a failed run can leave the loadouts it already made; remove them automatically when regenerate lands
@@ -168,7 +176,12 @@ function BuildWizardTabClass:Generate()
 end
 
 function BuildWizardTabClass:IsSelectionSupported()
-	return isSupported(self.input.class, self.input.ascendancy, self.input.skill)
+	for _, skill in ipairs(self.skillList) do
+		if skill.name == self.input.skill then
+			return self.input.class ~= nil and self.input.ascendancy ~= nil and not unsupportedLabel(skill)
+		end
+	end
+	return false
 end
 
 function BuildWizardTabClass:StatusText()
@@ -176,8 +189,7 @@ function BuildWizardTabClass:StatusText()
 		return "^1The Build Wizard needs an update for this version of Path of Building. Your builds and Path of Building are unaffected. Check for a newer Build Wizard release."
 	end
 	if not self:IsSelectionSupported() then
-		return "^7Pick a class, an ascendancy and a main skill. ^8This combination is coming soon; for now the wizard supports "
-			.. Supported.pairs[1].class .. " / " .. Supported.pairs[1].ascendancy .. " with " .. Supported.pairs[1].skill .. "."
+		return "^7Pick a class, an ascendancy and a main skill. ^8The wizard can't build around this skill yet: pick one with nothing in brackets after its name."
 	end
 	return "^7Ready: press Generate, or change the choices below first."
 end

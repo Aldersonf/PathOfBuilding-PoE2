@@ -33,38 +33,36 @@ describe("Build Wizard tab", function()
 		assert.are.equal(tab, build.savers.BuildWizard)
 	end)
 
-	it("every supported pair names a real class, ascendancy and skill gem", function()
-		local classes = { }
+	it("Supported.lua names a real default pick and real PoB skill types", function()
+		local default = Supported.default
+		local found = false
 		for _, class in ipairs(Adapter.ClassList(build)) do
-			classes[class.name] = { }
 			for _, name in ipairs(class.ascendancies) do
-				classes[class.name][name] = true
+				found = found or (class.name == default.class and name == default.ascendancy)
 			end
 		end
-		local skills = { }
-		for _, skill in ipairs(Adapter.SkillGemList(build)) do
-			skills[skill.name] = true
-		end
-		for _, pair in ipairs(Supported.pairs) do
-			assert.is_table(classes[pair.class], "unknown class " .. pair.class)
-			assert.is_true(classes[pair.class][pair.ascendancy] == true, "unknown ascendancy " .. pair.ascendancy)
-			assert.is_true(skills[pair.skill] == true, "unknown skill gem " .. pair.skill)
-		end
+		assert.is_true(found, "unknown class/ascendancy " .. default.class .. " / " .. default.ascendancy)
+		assert.is_string(Adapter.FindGem(build, default.skill), "unknown skill gem " .. default.skill)
+		for _, name in ipairs(Supported.mainSkillTypes) do assert.is_number(SkillType[name], name) end
+		for _, name in ipairs(Supported.comingSoonTypes) do assert.is_number(SkillType[name], name) end
+		for _, name in ipairs(Supported.notMainSkillTypes) do assert.is_number(SkillType[name], name) end
 	end)
 
-	it("defaults to the supported slice and labels everything else coming soon", function()
+	it("starts on the default pick and labels only skills that can't carry a build coming soon", function()
 		local tab = build.buildWizardTab
 		assert.are.same({ class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }, tab.input)
 		assert.is_true(tab:IsSelectionSupported())
 		assert.are.equal("Spark", tab.controls.skillDrop:GetSelValue().name)
 		assert.is_nil(labelOf(tab.controls.skillDrop, "Spark"):find("coming soon", 1, true))
-		assert.truthy(labelOf(tab.controls.skillDrop, "Fireball"):find("coming soon", 1, true))
+		assert.is_nil(labelOf(tab.controls.skillDrop, "Fireball"):find("coming soon", 1, true))
+		assert.is_nil(labelOf(tab.controls.skillDrop, "Raise Zombie"):find("(", 1, true), "minion skills are supported since #48")
+		assert.truthy(labelOf(tab.controls.skillDrop, "Herald of Ice"):find("not a main skill", 1, true), "a buff can't be a main skill")
 		assert.truthy(labelOf(tab.controls.skillDrop, "Lightning Arrow"):find("Bow", 1, true))
 		assert.truthy(labelOf(tab.controls.skillDrop, "Spark"):find("no weapon requirement", 1, true))
-		assert.truthy(labelOf(tab.controls.classDrop, "Warrior"):find("coming soon", 1, true))
+		assert.is_nil(labelOf(tab.controls.classDrop, "Warrior"):find("coming soon", 1, true))
 		assert.is_true(tab.controls.generate:IsEnabled())
-		tab.input.skill = "Fireball"
-		assert.is_false(tab.controls.generate:IsEnabled(), "Generate stays off for a combination that is coming soon")
+		tab.input.skill = "Herald of Ice"
+		assert.is_false(tab.controls.generate:IsEnabled(), "Generate stays off for a skill that can't be a main skill")
 	end)
 
 	it("lists every skill gem PoB has, once each", function()
@@ -77,8 +75,13 @@ describe("Build Wizard tab", function()
 		selectByName(tab.controls.classDrop, "Warrior")
 		assert.are.equal("Warrior", tab.input.class)
 		assert.are_not.equal("Stormweaver", tab.input.ascendancy)
+		assert.is_true(tab:IsSelectionSupported(), "every class is supported")
+		selectByName(tab.controls.ascendDrop, "Pick for me")
+		assert.are.equal("Pick for me", tab.input.ascendancy)
+		assert.is_true(tab:IsSelectionSupported())
+		selectByName(tab.controls.skillDrop, "Herald of Ice")
 		assert.is_false(tab:IsSelectionSupported())
-		assert.truthy(tab:StatusText():find("coming soon", 1, true))
+		assert.truthy(tab:StatusText():find("can't build around this skill yet", 1, true))
 		assert.is_true(tab.modFlag)
 	end)
 

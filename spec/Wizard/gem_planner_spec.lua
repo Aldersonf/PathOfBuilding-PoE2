@@ -33,7 +33,8 @@ describe("Wizard temp-skill picker", function()
 	for _, case in ipairs({ { main = "Comet" }, { main = "Ball Lightning" }, { main = "Tornado Shot" } }) do
 		it("puts a usable, same-weapon temp skill in the main slot for " .. case.main .. " at level 17", function()
 			Adapter.SetCharacterLevel(build, 17)
-			local _, _, tempName = GemPlanner.AddMainSkill(build, case.main, 17)
+			local group = GemPlanner.AddMainSkill(build, case.main, 17)
+			local _, tempName = GemPlanner.UseTempSkillIfNeeded(build, group, case.main, 17)
 			assert.is_string(tempName)
 			local pick = Adapter.SkillInfo(build, Adapter.FindGem(build, tempName))
 			assert.is_true(pick.unlockLevel <= 17)
@@ -51,9 +52,32 @@ describe("Wizard temp-skill picker", function()
 	end
 
 	it("keeps the main skill once the character can use it", function()
-		local _, _, tempName = GemPlanner.AddMainSkill(build, "Spark", 1)
+		local _, tempName = GemPlanner.UseTempSkillIfNeeded(build, GemPlanner.AddMainSkill(build, "Spark", 1), "Spark", 1)
 		assert.is_nil(tempName)
-		local _, _, cometTemp = GemPlanner.AddMainSkill(build, "Comet", Adapter.SkillInfo(build, Adapter.FindGem(build, "Comet")).unlockLevel)
+		local level = Adapter.SkillInfo(build, Adapter.FindGem(build, "Comet")).unlockLevel
+		local _, cometTemp = GemPlanner.UseTempSkillIfNeeded(build, GemPlanner.AddMainSkill(build, "Comet", level), "Comet", level)
 		assert.is_nil(cometTemp)
+	end)
+end)
+
+describe("Wizard damage score", function()
+	it("reads a minion main skill's damage (#48)", function()
+		newBuild()
+		Adapter.SetCharacterLevel(build, 30)
+		Adapter.AddSkillGroup(build, { { gemId = Adapter.FindGem(build, "Raise Zombie"), level = 5 } }, { main = true })
+		local _, stats = Adapter.Evaluator(build)
+		assert.is_true(stats.dps > 0)
+	end)
+end)
+
+describe("Wizard gear bases", function()
+	it("leaves out Runeforged bases, which PoB knows by name, not tag (user decision on #10)", function()
+		newBuild()
+		local Solver = LoadModule("Data/Wizard/Solver")
+		for _, slot in ipairs(Solver.gear.slots) do
+			for _, baseId in ipairs(Adapter.BaseCandidates(build, slot, 100, Solver.gear.excludedBaseTags)) do
+				assert.is_nil(Adapter.BaseName(build, baseId):find("^Runeforged "), slot .. ": " .. baseId)
+			end
+		end
 	end)
 end)
