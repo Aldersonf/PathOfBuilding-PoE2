@@ -3,7 +3,8 @@
 # Same command as PoB's own CI (.github/workflows/test.yml): `busted --lua=<luajit> <spec>` from the repo root,
 # where .busted switches to src/ and loads HeadlessWrapper.lua. Spec paths are therefore relative to src/.
 #
-#   scripts/run-tests.sh                      wizard specs (default)
+#   scripts/run-tests.sh                      wizard specs (default; skips specs tagged slow)
+#   scripts/run-tests.sh --tags=slow ../spec/Wizard   only the slow ones (determinism): run before every release
 #   scripts/run-tests.sh ../spec              everything, including PoB's own System specs
 #   scripts/run-tests.sh ../spec/Wizard/spike_spec.lua
 #
@@ -31,5 +32,5 @@ MINGW*|MSYS*|CYGWIN*)
 esac
 
 command -v "$BUSTED" >/dev/null || { echo "busted not installed: luarocks install busted"; exit 2; }
-[ $# -gt 0 ] || set -- ../spec/Wizard
+[ $# -gt 0 ] || set -- --exclude-tags=slow ../spec/Wizard
 exec "$BUSTED" --lua="$LUA" "$@"
