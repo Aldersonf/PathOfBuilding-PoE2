@@ -261,6 +261,12 @@ function Adapter.Stats(output)
 		energyShield = output.EnergyShield or 0,
 		resist = { Fire = output.FireResist or 0, Cold = output.ColdResist or 0, Lightning = output.LightningResist or 0, Chaos = output.ChaosResist or 0 },
 		missingRes = { Fire = output.MissingFireResist or 0, Cold = output.MissingColdResist or 0, Lightning = output.MissingLightningResist or 0 },
+		-- the cap after penalties: PoB's final value is min(total, max) and its missing value is max - final
+		resCap = {
+			Fire = (output.FireResist or 0) + (output.MissingFireResist or 0),
+			Cold = (output.ColdResist or 0) + (output.MissingColdResist or 0),
+			Lightning = (output.LightningResist or 0) + (output.MissingLightningResist or 0),
+		},
 		attributeShort = { Str = short("Str"), Dex = short("Dex"), Int = short("Int") },
 	}
 end
@@ -510,6 +516,10 @@ local function baseText(build, baseId, prefixIds, suffixIds, roll, rarity)
 	end
 	table.insert(lines, "Implicits: " .. #implicits)
 	for _, line in ipairs(implicits) do
+		-- implicits roll too: same roll as the affixes, written the way PoB saves it (Item.lua ~L2069)
+		if line:match("%(%-?[%d%.]+%-%-?[%d%.]+%)") then
+			line = "{range:" .. roll .. "}" .. line
+		end
 		table.insert(lines, line)
 	end
 	return table.concat(lines, "\n")
@@ -538,6 +548,17 @@ end
 function Adapter.ItemRequirements(text)
 	local item = Adapter.ParseItem(text)
 	return { level = item.requirements.level or 0, Str = item.requirements.str or 0, Dex = item.requirements.dex or 0, Int = item.requirements.int or 0 }
+end
+
+-- Rolls of the implicit lines that have a range (0 = lowest, 1 = highest).
+function Adapter.ImplicitRolls(text)
+	local rolls = { }
+	for _, modLine in ipairs(Adapter.ParseItem(text).implicitModLines) do
+		if modLine.line:match("%(%-?[%d%.]+%-%-?[%d%.]+%)") then
+			table.insert(rolls, modLine.range)
+		end
+	end
+	return rolls
 end
 
 -- Mod lines PoB could not parse; empty means every line works in calculations.

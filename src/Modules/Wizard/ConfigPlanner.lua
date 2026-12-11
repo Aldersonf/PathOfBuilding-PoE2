@@ -40,12 +40,12 @@ function ConfigPlanner.ChooseQuestRewards(build, stage, style)
 			end
 			Adapter.SetConfig(build, quest.var, best)
 			local text = (best:gsub("\n%s*", ", "))
+			local act, area = quest.label:match("^(.-): (.*)$")
 			if Score.Gain(bestStats, start, style) > 0 or Score.Deficit(bestStats) < Score.Deficit(start) then
-				table.insert(whys, string.format("%s: take \"%s\" (%+.0f%% damage, %+.0f%% effective health).", quest.label,
-					text, Score.Percent(bestStats.dps, start.dps), Score.Percent(bestStats.ehp, start.ehp)))
+				table.insert(whys, string.format("%s quest reward (%s): take \"%s\" %s.", act, area, text, Score.Effect(bestStats, start)))
 			else
-				table.insert(whys, string.format("%s: PoB shows no difference between the choices for this build, so take whichever you like (set to \"%s\").",
-					quest.label, text))
+				table.insert(whys, string.format("%s quest reward (%s): any choice is fine, PoB shows no difference for this character. The loadout uses \"%s\".",
+					act, area, text))
 			end
 		end
 	end
