@@ -4,7 +4,8 @@ All notable changes to the Build Wizard. Format: [Keep a Changelog](https://keep
 Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 
 ## [Unreleased]
-- New **Wizard** tab (button next to Compare): pick class, ascendancy, main skill (every skill gem, with its tier and weapon) and trade league (fetched from the trade site, newest first). Choices are saved with the build. Generate is not active yet.
+- New **Wizard** tab (button next to Compare): pick class, ascendancy, main skill (every skill gem, with its tier and weapon) and trade league (fetched from the trade site, newest first). Choices are saved with the build.
+- **Generate** works for Sorceress / Stormweaver with Spark: it adds an Act 1 and an Endgame loadout (passive tree, Spark with supports, target rare gear with resistances capped, quest rewards for that point in the campaign) and explains every choice in the Notes tab. Gear uses normal item bases only. It takes a minute or two, and Path of Building doesn't respond until it's done.
 
 ## [0.1.0] - 2026-12-10
 Milestone: **Phase 0 - Spike**

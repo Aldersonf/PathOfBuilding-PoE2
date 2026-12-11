@@ -1,0 +1,166 @@
+-- Build Wizard: target rare items for one stage (see .claude/skills/gear-generation). Crude Phase 1 version:
+--   1. a base per slot, picked by PoB score of the base with its single best affix
+--   2. hard constraints: resistance and attribute affixes until PoB shows no missing resistance or attribute (rule 4)
+--   3. remaining affix room filled with whatever PoB scores best
+-- Items only use affixes that roll naturally on the base and whose level requirement fits the character (rule 3).
+local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
+local Score = LoadModule("Modules/Wizard/Score")
+local Solver = LoadModule("Data/Wizard/Solver")
+
+local GearSolver = { }
+
+local function hasTag(option, wanted)
+	for _, tag in ipairs(option.tags) do
+		if wanted[tag] then
+			return true
+		end
+	end
+	return false
+end
+
+-- A planned item: base, chosen affixes, room left.
+-- plan.options (the affixes the base can roll) is built on first use: most candidate bases are only compared bare.
+local function newPlan(build, baseName, charLevel)
+	local prefixLimit, suffixLimit = Adapter.AffixLimits(build, baseName)
+	return setmetatable({ base = baseName, baseName = Adapter.BaseName(build, baseName), limit = { Prefix = prefixLimit, Suffix = suffixLimit },
+		Prefix = { }, Suffix = { }, groups = { }, why = { } }, { __index = function(plan, key)
+			if key == "options" then
+				rawset(plan, "options", Adapter.AffixOptions(build, baseName, charLevel))
+				return plan.options
+			end
+		end })
+end
+
+local function ids(list)
+	local result = { }
+	for _, option in ipairs(list) do
+		table.insert(result, option.id)
+	end
+	return result
+end
+
+local function textOf(build, plan, extra)
+	local prefixes, suffixes = ids(plan.Prefix), ids(plan.Suffix)
+	if extra then
+		table.insert(extra.type == "Prefix" and prefixes or suffixes, extra.id)
+	end
+	return Adapter.CraftRare(build, plan.base, prefixes, suffixes, Solver.gear.affixRoll)
+end
+
+local function fits(plan, option)
+	return #plan[option.type] < plan.limit[option.type] and not plan.groups[option.group]
+end
+
+local function add(build, slot, plan, option, why)
+	table.insert(plan[option.type], option)
+	plan.groups[option.group] = true
+	table.insert(plan.why, why)
+	plan.text = textOf(build, plan)
+	Adapter.EquipItem(build, slot, plan.text)
+end
+
+-- Best single affix for a plan: option, stats (or nil when nothing gains).
+local function bestAffix(build, evaluate, current, slot, plan, filter)
+	local best
+	for _, option in ipairs(plan.options) do
+		if fits(plan, option) and (not filter or filter(option)) then
+			local stats = evaluate({ slot = slot, item = textOf(build, plan, option) })
+			local gain = Score.Gain(stats, current)
+			if gain > 0 and (not best or gain > best.gain) then
+				best = { option = option, stats = stats, gain = gain }
+			end
+		end
+	end
+	return best
+end
+
+-- Solves every slot for the active loadout. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
+function GearSolver.Solve(build, charLevel)
+	local plans = { }
+
+	-- 1. bases: best base by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix
+	for _, slot in ipairs(Solver.gear.slots) do
+		local evaluate, current = Adapter.Evaluator(build)
+		local tied, bestBare = { }, nil
+		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags)) do
+			local plan = newPlan(build, baseName, charLevel)
+			local gain = Score.Gain(evaluate({ slot = slot, item = textOf(build, plan) }), current)
+			if Solver.gear.lookaheadSlots[slot] then
+				local top = bestAffix(build, evaluate, current, slot, plan)
+				gain = math.max(gain, top and top.gain or 0)
+			end
+			if not bestBare or gain > bestBare then
+				tied, bestBare = { plan }, gain
+			elseif gain == bestBare then
+				table.insert(tied, plan)
+			end
+		end
+		local best = tied[1] and { plan = tied[1], gain = -math.huge }
+		if #tied > 1 and not Solver.gear.lookaheadSlots[slot] then
+			for _, plan in ipairs(tied) do
+				local top = bestAffix(build, evaluate, current, slot, plan)
+				local gain = top and top.gain or 0
+				if gain > best.gain then
+					best = { plan = plan, gain = gain }
+				end
+			end
+		end
+		if best then
+			plans[slot] = best.plan
+			best.plan.text = textOf(build, best.plan)
+			Adapter.EquipItem(build, slot, best.plan.text)
+		end
+	end
+
+	-- 2. hard constraints: resistances and attributes
+	local constraintTags = { resistance = true, attribute = true }
+	while true do
+		local evaluate, current = Adapter.Evaluator(build)
+		local deficit = Score.Deficit(current)
+		if deficit == 0 then
+			break
+		end
+		local best
+		for _, slot in ipairs(Solver.gear.slots) do
+			local plan = plans[slot]
+			for _, option in ipairs(plan and plan.options or { }) do
+				if fits(plan, option) and hasTag(option, constraintTags) then
+					local stats = evaluate({ slot = slot, item = textOf(build, plan, option) })
+					local reduced = deficit - Score.Deficit(stats)
+					if reduced > 0 and (not best or reduced > best.reduced) then
+						best = { slot = slot, option = option, reduced = reduced }
+					end
+				end
+			end
+		end
+		if not best then
+			local missing = { }
+			for element, value in pairs(current.missingRes) do
+				if value > 0 then table.insert(missing, string.format("%s resistance %d%% short", element, value)) end
+			end
+			for attribute, value in pairs(current.attributeShort) do
+				if value > 0 then table.insert(missing, string.format("%s %d short", attribute, value)) end
+			end
+			table.sort(missing)
+			error("Couldn't meet the gear requirements at level " .. charLevel .. ": " .. table.concat(missing, ", "))
+		end
+		add(build, best.slot, plans[best.slot], best.option, best.option.text .. " (needed for resistances or attributes)")
+	end
+
+	-- 3. fill the remaining affix room by score
+	for _, slot in ipairs(Solver.gear.slots) do
+		local plan = plans[slot]
+		while plan do
+			local evaluate, current = Adapter.Evaluator(build)
+			local best = bestAffix(build, evaluate, current, slot, plan)
+			if not best then
+				break
+			end
+			add(build, slot, plan, best.option, string.format("%s (%+.0f%% damage, %+.0f%% effective health)", best.option.text,
+				Score.Percent(best.stats.dps, current.dps), Score.Percent(best.stats.ehp, current.ehp)))
+		end
+	end
+	return plans
+end
+
+return GearSolver

@@ -62,7 +62,9 @@ describe("Build Wizard tab", function()
 		assert.truthy(labelOf(tab.controls.skillDrop, "Lightning Arrow"):find("Bow", 1, true))
 		assert.truthy(labelOf(tab.controls.skillDrop, "Spark"):find("no weapon requirement", 1, true))
 		assert.truthy(labelOf(tab.controls.classDrop, "Warrior"):find("coming soon", 1, true))
-		assert.is_false(tab.controls.generate:IsEnabled())
+		assert.is_true(tab.controls.generate:IsEnabled())
+		tab.input.skill = "Fireball"
+		assert.is_false(tab.controls.generate:IsEnabled(), "Generate stays off for a combination that is coming soon")
 	end)
 
 	it("lists every skill gem PoB has, once each", function()
