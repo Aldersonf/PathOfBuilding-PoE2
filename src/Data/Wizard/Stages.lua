@@ -24,6 +24,8 @@ return {
 		{
 			id = "act1",
 			name = "Act 1",
+			-- PoB QuestRewards.lua Act number; stages_data_spec checks areaLevel is that act's highest quest area level
+			questAct = 1,
 			-- source: Act 1 area levels 1-15 (metabot.gg, verified for 0.5.5f, via the user on #10); matches the highest
 			-- Act 1 quest area level in PoB's QuestRewards.lua (Ogham Manor, 15)
 			areaLevel = 15,
@@ -36,6 +38,80 @@ return {
 			-- source: user decision on #10 (2026-12-11): Act 1 gear is mostly magic items, upgraded often
 			itemRarity = "MAGIC",
 			-- source: user decision on #10 (2026-12-11): players normally cap resistances in early maps, not the campaign
+			resCapRequired = false,
+		},
+		-- Act 2 to Interludes checked 2026-12-11 by poe2-mechanics-expert (findings on #18). Area levels are the highest quest
+		-- area level per act in PoB's QuestRewards.lua; WorldAreas.lua tops are 1 higher (31/45/53), understated on purpose (rule 7).
+		-- Penalties: poe2wiki Maximum_Resistances + guides-factory.com defences guide (0.5.x), penalty of the act you are in.
+		-- Ascendancy points: maxroll.gg Trials of Ascendancy guide. Support sockets and item rarity: user decisions on #18.
+		{
+			id = "act2",
+			name = "Act 2",
+			questAct = 2,
+			-- source: Spires of Deshar, 30 (PoB QuestRewards.lua)
+			areaLevel = 30,
+			-- source: -10% while in Act 2
+			penaltyAct = "Act 2",
+			-- source: Trial of the Sekhemas (Act 2), first completion gives 2 points
+			ascendancyPoints = 2,
+			-- source: user decision on #18 (2026-12-11): Lesser Jeweller's Orb by Act 2
+			supportSockets = 3,
+			-- source: user decision on #18 (2026-12-11): rare targets from Act 2 on
+			itemRarity = "RARE",
+			-- source: user decision on #10 (2026-12-11): resistances capped at endgame only
+			resCapRequired = false,
+		},
+		{
+			id = "act3",
+			name = "Act 3",
+			questAct = 3,
+			-- source: Aggorat, 44 (PoB QuestRewards.lua)
+			areaLevel = 44,
+			-- source: -20% while in Act 3
+			penaltyAct = "Act 3",
+			-- source: Trial of Chaos (Act 3) gives points 3-4
+			ascendancyPoints = 4,
+			-- source: user decision on #18 (2026-12-11): Greater Jeweller's Orb by Act 3
+			supportSockets = 4,
+			-- source: user decision on #18 (2026-12-11)
+			itemRarity = "RARE",
+			-- source: user decision on #10 (2026-12-11)
+			resCapRequired = false,
+		},
+		{
+			id = "act4",
+			name = "Act 4",
+			questAct = 4,
+			-- source: Halls Of The Dead, 52 (PoB QuestRewards.lua)
+			areaLevel = 52,
+			-- source: -30% while in Act 4
+			penaltyAct = "Act 4",
+			-- source: no Act 4 ascendancy trial (maxroll.gg); Trial of the Ancestors gives weapon-set points, not ascendancy
+			ascendancyPoints = 4,
+			-- source: user decision on #18 (2026-12-11)
+			supportSockets = 4,
+			-- source: user decision on #18 (2026-12-11)
+			itemRarity = "RARE",
+			-- source: user decision on #10 (2026-12-11)
+			resCapRequired = false,
+		},
+		-- 0.5.x only: PoE2 1.0.0 (2026-12-11) removes the Interludes and adds Acts 5 and 6. Replace in the 1.0 patch refresh.
+		{
+			id = "interludes",
+			name = "Interludes",
+			-- PoB QuestRewards.lua files the Interlude quests under Act 5 (WorldAreas.lua says act 6)
+			questAct = 5,
+			-- source: Wolvenhold, 64 (PoB QuestRewards.lua); waypost.gg: the Interludes take you to level 65
+			areaLevel = 64,
+			-- source: -50% at area levels 60-64; PoB names that step "Act 6"
+			penaltyAct = "Act 6",
+			-- source: points 5-6 need a level 60+ Djinn Barya, which is not guaranteed, so 4 (rule 7)
+			ascendancyPoints = 4,
+			-- source: user decision on #18 (2026-12-11): Perfect Jeweller's Orb by the Interludes
+			supportSockets = 5,
+			-- source: user decision on #18 (2026-12-11)
+			itemRarity = "RARE",
+			-- source: user decision on #10 (2026-12-11)
 			resCapRequired = false,
 		},
 		{
