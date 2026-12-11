@@ -24,3 +24,27 @@ describe("Wizard gem planner", function()
 		assert.are.equal(0, after.spiritShort)
 	end)
 end)
+
+describe("Wizard temp-skill picker", function()
+	before_each(function()
+		newBuild()
+	end)
+
+	for _, case in ipairs({ { main = "Comet" }, { main = "Ball Lightning" }, { main = "Tornado Shot" } }) do
+		it("picks a usable, same-weapon, damaging temp skill for " .. case.main, function()
+			Adapter.SetCharacterLevel(build, 17)
+			local group = GemPlanner.AddMainSkill(build, case.main, 17)
+			local pick = GemPlanner.PickTempSkill(build, group, case.main, 1, 17)
+			assert.is_table(pick)
+			assert.is_true(pick.tier <= 1)
+			local main = Adapter.SkillInfo(build, Adapter.FindGem(build, case.main))
+			if main.weaponTypes then
+				local shares = false
+				for name in pairs(main.weaponTypes) do shares = shares or (pick.weaponTypes or { })[name] == true end
+				assert.is_true(shares, pick.name .. " shares no weapon type with " .. case.main)
+			else
+				assert.is_nil(pick.weaponTypes)
+			end
+		end)
+	end
+end)

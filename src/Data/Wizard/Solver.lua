@@ -11,6 +11,13 @@ return {
 		{ name = "life", defence = "ehp" },
 		{ name = "energy shield", defence = "energyShield" },
 	},
+	-- design choice (leveling-plan skill, "Temp skill selection"): a temp skill must share the main skill's weapon type
+	-- (hard rule), then is ranked by shared damage types (tree and gear carry over), then shared delivery, then PoB's DPS.
+	-- Names are PoB SkillType keys (Data/Global.lua).
+	tempSkill = {
+		damageTypes = { "Physical", "Fire", "Cold", "Lightning", "Chaos" },
+		deliveryTypes = { "Attack", "Spell", "Projectile", "Area", "Melee", "Minion" },
+	},
 	tree = {
 		-- design choice: nodes further than this many points from the tree are not considered in one step (keeps generation fast)
 		maxPathLength = 6,
