@@ -19,26 +19,33 @@ function ConfigPlanner.SetCampaign(build, stage)
 	Adapter.SetResistancePenalty(build, stage.penaltyAct)
 end
 
--- For each reward choice the stage has reached, takes the option PoB scores best (resistance and attribute needs first).
+-- For each reward choice the stage has reached, always takes an option (a reward is free; user, #10): the one PoB scores
+-- best (resistance and attribute needs first). When PoB shows no difference, the first is set and Notes say any will do.
 -- Returns "why" lines.
 function ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	local whys = { }
 	for _, quest in ipairs(Adapter.QuestRewardOptions(build)) do
 		if quest.choices and quest.areaLevel <= stage.areaLevel then
 			local _, start = Adapter.Evaluator(build)
-			local best, bestStats = "None", start
+			local best, bestStats
 			for _, choice in ipairs(quest.choices) do
-				Adapter.SetConfig(build, quest.var, choice)
-				local _, stats = Adapter.Evaluator(build)
-				if Score.Deficit(stats) < Score.Deficit(bestStats)
-					or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats, style) > 0) then
-					best, bestStats = choice, stats
+				if choice ~= "None" then
+					Adapter.SetConfig(build, quest.var, choice)
+					local _, stats = Adapter.Evaluator(build)
+					if not best or Score.Deficit(stats) < Score.Deficit(bestStats)
+						or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats, style) > 0) then
+						best, bestStats = choice, stats
+					end
 				end
 			end
 			Adapter.SetConfig(build, quest.var, best)
-			if best ~= "None" then
+			local text = (best:gsub("\n%s*", ", "))
+			if Score.Gain(bestStats, start, style) > 0 or Score.Deficit(bestStats) < Score.Deficit(start) then
 				table.insert(whys, string.format("%s: take \"%s\" (%+.0f%% damage, %+.0f%% effective health).", quest.label,
-					(best:gsub("\n%s*", ", ")), Score.Percent(bestStats.dps, start.dps), Score.Percent(bestStats.ehp, start.ehp)))
+					text, Score.Percent(bestStats.dps, start.dps), Score.Percent(bestStats.ehp, start.ehp)))
+			else
+				table.insert(whys, string.format("%s: PoB shows no difference between the choices for this build, so take whichever you like (set to \"%s\").",
+					quest.label, text))
 			end
 		end
 	end
