@@ -28,6 +28,9 @@ Read `docs/PRODUCT_BRIEF.md` for the full product spec. This file covers how to 
 4. **Hard constraints come before optimisation.** Each stage must meet, in this order:
    attribute/level requirements → elemental res capped (after that stage's penalty) → minimum life/ES
    → spirit budget not exceeded → *then* maximise damage. A build that out-damages but misses res is a failure.
+   **Approved change (user, 2026-12-11, #10):** the res cap is a hard constraint for **endgame** stages only. Campaign stages
+   put resistance first on their gear as far as that stage's gear allows, and Notes show the real numbers with a warning
+   when under the cap (players normally cap in early maps). Attribute requirements stay hard at every stage.
 5. **Plan backwards, build forwards.** Solve endgame first; leveling trees are subsets of it. **One main skill for the whole build**, plus
    utility skills only where PoB shows a gain. If it isn't available at level 1, use a **temp skill** with the same
    weapon type and, where possible, the same damage type and tags, so the tree and gear carry over (see `leveling-plan` skill).

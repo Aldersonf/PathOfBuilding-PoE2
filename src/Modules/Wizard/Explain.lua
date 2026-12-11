@@ -19,6 +19,15 @@ function Explain.Notes(input, results)
 		line(lines, "== %s ==", result.title)
 		line(lines, "Life %d, Energy Shield %d, %s damage per second %.0f.", stats.life, stats.energyShield, input.skill, stats.dps)
 		line(lines, "Resistances: fire %d%%, cold %d%%, lightning %d%%, chaos %d%%.", stats.resist.Fire, stats.resist.Cold, stats.resist.Lightning, stats.resist.Chaos)
+		local short = { }
+		for _, element in ipairs({ "Fire", "Cold", "Lightning" }) do
+			if stats.missingRes[element] > 0 then
+				table.insert(short, element:lower())
+			end
+		end
+		if #short > 0 then
+			line(lines, "Warning: %s resistance below the cap. That's normal in the campaign: improve it as you find better gear, and cap it in early maps.", table.concat(short, ", "))
+		end
 		line(lines, "No minimum life is set yet, so none is enforced.")
 		line(lines, "")
 		line(lines, "Skill: %s", result.skillWhy)
@@ -37,7 +46,7 @@ function Explain.Notes(input, results)
 			line(lines, "  Ascendancy: %s", pick.name)
 		end
 		line(lines, "")
-		line(lines, "Gear (level requirement %d or less):", result.level)
+		line(lines, "Gear (%s items, level requirement %d or less):", result.stage.itemRarity == "MAGIC" and "magic" or "rare", result.level)
 		for _, slot in ipairs(Solver.gear.slots) do
 			local plan = result.gear[slot]
 			if plan then
