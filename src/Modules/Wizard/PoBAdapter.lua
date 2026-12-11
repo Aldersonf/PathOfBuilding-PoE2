@@ -74,6 +74,21 @@ function Adapter.HasLoadout(build, title)
 	return false
 end
 
+-- Deletes a loadout's four sets and activates nextTitle, as the loadout list's Delete button does (BuildSetService DeleteLoadout).
+function Adapter.DeleteLoadout(build, title, nextTitle)
+	assert(Adapter.HasLoadout(build, title), "no such loadout: " .. tostring(title))
+	assert(Adapter.HasLoadout(build, nextTitle), "no such loadout: " .. tostring(nextTitle))
+	build:DeleteLoadout(title, nextTitle)
+end
+
+-- Renames a loadout's four sets together (Build.lua RenameLoadout).
+function Adapter.RenameLoadout(build, oldTitle, newTitle)
+	assert(not newTitle:find("[{}]"), "loadout title must not contain braces: " .. newTitle)
+	assert(not Adapter.HasLoadout(build, newTitle), "loadout title already used: " .. newTitle)
+	build:RenameLoadout(oldTitle, newTitle)
+	build:SyncLoadouts()
+end
+
 function Adapter.ActivateLoadout(build, title)
 	local loadout = build:GetLoadoutByName(title)
 	assert(loadout and loadout.specId, "no such loadout: " .. tostring(title))

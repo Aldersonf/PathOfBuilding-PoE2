@@ -7,6 +7,8 @@ local GemPlanner = LoadModule("Modules/Wizard/GemPlanner")
 local TreePather = LoadModule("Modules/Wizard/TreePather")
 local GearSolver = LoadModule("Modules/Wizard/GearSolver")
 local Explain = LoadModule("Modules/Wizard/Explain")
+local Score = LoadModule("Modules/Wizard/Score")
+local Solver = LoadModule("Data/Wizard/Solver")
 
 local Planner = { }
 
@@ -18,10 +20,11 @@ function Planner.StageTitle(index, stage)
 	return string.format("%02d %s (level %d)", index, stage.name, Planner.StageLevel(stage))
 end
 
--- allowed: node ids the tree may use (nil = any)
-function Planner.SolveStage(build, input, index, stage, allowed)
+-- allowed: node ids the tree may use (nil = any). style: one of Solver.defenceStyles. title: loadout title (default: the stage's).
+function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 	local level = Planner.StageLevel(stage)
-	local result = { title = Planner.StageTitle(index, stage), level = level, stage = stage }
+	style = style or Solver.defenceStyles[1]
+	local result = { title = title or Planner.StageTitle(index, stage), level = level, stage = stage, style = style }
 	Adapter.NewStageLoadout(build, result.title)
 	Adapter.SetClass(build, input.class, stage.ascendancyPoints > 0 and input.ascendancy or nil)
 	Adapter.SetCharacterLevel(build, level)
@@ -29,16 +32,16 @@ function Planner.SolveStage(build, input, index, stage, allowed)
 
 	local group
 	group, result.skillWhy = GemPlanner.AddMainSkill(build, input.skill, level)
-	result.supportWhys = GemPlanner.AddSupports(build, group, stage.supportSockets)
+	result.supportWhys = GemPlanner.AddSupports(build, group, stage.supportSockets, style)
 
 	result.budget = Adapter.PassivePointBudget(build, level, stage.areaLevel)
-	result.treePicks = TreePather.Solve(build, result.budget, false, allowed)
-	result.ascendancyPicks = stage.ascendancyPoints > 0 and TreePather.Solve(build, stage.ascendancyPoints, true) or { }
-	TreePather.ChooseAttributes(build)
+	result.treePicks = TreePather.Solve(build, result.budget, false, allowed, style)
+	result.ascendancyPicks = stage.ascendancyPoints > 0 and TreePather.Solve(build, stage.ascendancyPoints, true, nil, style) or { }
+	TreePather.ChooseAttributes(build, style)
 	result.pointsUsed = Adapter.PassivePointsUsed(build)
 
-	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired)
-	result.questWhys = ConfigPlanner.ChooseQuestRewards(build, stage)
+	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired, style)
+	result.questWhys = ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	local _, stats = Adapter.Evaluator(build)
 	result.stats = stats
 	return result
@@ -54,13 +57,35 @@ function Planner.Generate(build, input)
 		end
 	end
 	local results = { }
-	results[#stages] = Planner.SolveStage(build, input, #stages, stages[#stages])
+	-- endgame once per defence style, each in a trial loadout; PoB's whole-build score (effective health) picks the one kept
+	local final = Planner.StageTitle(#stages, stages[#stages])
+	local trials = { }
+	for _, style in ipairs(Solver.defenceStyles) do
+		table.insert(trials, Planner.SolveStage(build, input, #stages, stages[#stages], nil, style, final .. " - trying " .. style.name))
+	end
+	local best = trials[1]
+	for _, trial in ipairs(trials) do
+		if Score.Gain(trial.stats, best.stats) > 0 then
+			best = trial
+		end
+	end
+	best.alternatives = { }
+	for _, trial in ipairs(trials) do
+		if trial ~= best then
+			table.insert(best.alternatives, { style = trial.style, stats = trial.stats })
+			Adapter.DeleteLoadout(build, trial.title, best.title)
+		end
+	end
+	Adapter.RenameLoadout(build, best.title, final)
+	Adapter.ActivateLoadout(build, final)
+	best.title = final
+	results[#stages] = best
 	local endgameTree = { }
 	for _, id in ipairs(Adapter.AllocatedNodeIds(build)) do
 		endgameTree[id] = true
 	end
 	for index = #stages - 1, 1, -1 do
-		results[index] = Planner.SolveStage(build, input, index, stages[index], endgameTree)
+		results[index] = Planner.SolveStage(build, input, index, stages[index], endgameTree, best.style)
 	end
 	Adapter.UseAutoLevel(build)
 	Adapter.ActivateLoadout(build, results[1].title)
