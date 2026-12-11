@@ -10,7 +10,7 @@ function GemPlanner.AddMainSkill(build, skillName, charLevel)
 	local gemId = assert(Adapter.FindGem(build, skillName), "no skill gem named " .. tostring(skillName))
 	local level = Adapter.GemLevelFor(build, gemId, charLevel)
 	local group = Adapter.AddSkillGroup(build, { { gemId = gemId, level = level } }, { label = "Main skill", main = true })
-	return group, string.format("%s level %d: the highest gem level a level %d character can use.", skillName, level, charLevel)
+	return group, string.format("%s at gem level %d (the highest a level %d character can use).", skillName, level, charLevel)
 end
 
 -- Fills up to `sockets` support sockets. Returns "why" lines.
@@ -41,8 +41,7 @@ function GemPlanner.AddSupports(build, group, sockets, style)
 		for _, family in ipairs(best.support.families) do
 			usedFamilies[family] = true
 		end
-		table.insert(whys, string.format("%s: %+.0f%% damage, %+.0f%% effective health in PoB.", best.support.name,
-			Score.Percent(best.stats.dps, current.dps), Score.Percent(best.stats.ehp, current.ehp)))
+		table.insert(whys, string.format("%s %s", best.support.name, Score.Effect(best.stats, current)))
 	end
 	return whys
 end

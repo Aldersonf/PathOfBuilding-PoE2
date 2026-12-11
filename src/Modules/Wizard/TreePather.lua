@@ -73,16 +73,17 @@ function TreePather.Solve(build, budget, ascendancy, allowed, style)
 		end
 		table.sort(targets, function(a, b) return a.id < b.id end)
 		for _, target in ipairs(targets) do
-			local gain = Score.Gain(evaluate({ nodes = target.path }), current, style) / #target.path
+			local stats = evaluate({ nodes = target.path })
+			local gain = Score.Gain(stats, current, style) / #target.path
 			if gain > 0 and (not best or gain > best.gain) then
-				best = { id = target.id, path = target.path, gain = gain }
+				best = { id = target.id, path = target.path, gain = gain, stats = stats }
 			end
 		end
 		if not best then
 			break -- nothing left that PoB shows a gain for; the points stay unspent and the Notes say so
 		end
 		Adapter.AllocateNodes(build, best.path)
-		table.insert(picks, { id = best.id, name = graph[best.id].name, gain = best.gain })
+		table.insert(picks, { id = best.id, name = graph[best.id].name, gain = best.gain, points = #best.path, effect = Score.Effect(best.stats, current) })
 	end
 	return picks
 end

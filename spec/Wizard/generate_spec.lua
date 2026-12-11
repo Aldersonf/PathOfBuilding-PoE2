@@ -41,7 +41,7 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 				if result.stage.resCapRequired then
 					assert.are.equal(0, missing, result.title .. ": " .. element .. " resistance")
 				elseif missing > 0 then
-					assert.truthy(section:find(element:lower() .. "[%a, ]* resistance below the cap"), result.title .. ": Notes warn about " .. element)
+					assert.truthy(section:find(element:lower() .. "[%a, ]* resistance is below the maximum"), result.title .. ": Notes warn about " .. element)
 				end
 			end
 			for attribute, short in pairs(stats.attributeShort) do
@@ -60,6 +60,9 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 					assert.is_nil(item.baseName:find("Runeforged", 1, true), result.title .. " " .. slot .. ": " .. item.baseName)
 					assert.is_true(#item.Prefix <= item.limit.Prefix and #item.Suffix <= item.limit.Suffix, result.title .. " " .. slot .. " affix count")
 					assert.are.equal(result.stage.itemRarity, item.rarity, result.title .. " " .. slot .. " rarity")
+					for _, roll in ipairs(Adapter.ImplicitRolls(item.text)) do
+						assert.are.equal(Solver.gear.affixRoll, roll, result.title .. " " .. slot .. ": implicits use the same (lowest) roll")
+					end
 					assert.truthy(item.text:find("Rarity: " .. result.stage.itemRarity, 1, true), result.title .. " " .. slot .. " item text rarity")
 					if item.rarity == "MAGIC" then
 						assert.are.same({ Prefix = 1, Suffix = 1 }, item.limit, "PoB's magic item affix limits")

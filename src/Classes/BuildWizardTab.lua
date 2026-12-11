@@ -61,7 +61,7 @@ function BuildWizardTabClass:BuildWizardTab(build)
 		self.input.skill = value.name
 		self.modFlag = true
 	end, "The skill the whole build is planned around. Type to search.\n"
-		.. "Tier is the gem's tier in Path of Building's data: higher-tier skills become available later in the campaign.\n"
+		.. "Tier: higher tiers unlock later in the campaign.\n"
 		.. "The weapon shown is the weapon type the skill needs.")
 
 	self.controls.leagueLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.skillLabel, "TOPLEFT" }, { 0, 26, 0, 16 }, "^7Trade league:")
@@ -80,9 +80,10 @@ function BuildWizardTabClass:BuildWizardTab(build)
 	self.controls.generate.enabled = function()
 		return self:IsSelectionSupported()
 	end
-	self.controls.generate.tooltipText = "Adds one loadout per stage (Act 1 and Endgame for now) to this build: passive tree, skill gems, gear and settings.\n"
-		.. "The Notes tab explains every choice.\n"
-		.. "It takes a minute or two, and Path of Building doesn't respond until it's done."
+	self.controls.generate.tooltipText = "Adds a ready-made setup for Act 1 and one for Endgame, each with its own passive tree, gems, gear and settings.\n"
+		.. "The Notes tab explains every choice."
+	self.controls.generateNote = new("LabelControl"):LabelControl({ "LEFT", self.controls.generate, "RIGHT" }, { 10, 0, 0, 14 },
+		"^8Generating takes a few minutes. Path of Building will look frozen until it finishes.")
 	self.controls.result = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.generate, "TOPLEFT" }, { 0, 34, 0, 16 }, function()
 		return self.resultText or ""
 	end)
@@ -157,7 +158,7 @@ end
 function BuildWizardTabClass:Generate()
 	local ok, result = pcall(Planner.Generate, self.build, copyTable(self.input))
 	if ok then
-		self.resultText = string.format("^2Done: %d loadouts added. ^7Pick one from the loadout list at the top; the Notes tab explains each choice.", #result.stages)
+		self.resultText = string.format("^2Done: %d loadouts added and \"%s\" is loaded. ^7Open the Notes tab to see what to do.", #result.stages, result.stages[1].title)
 	else
 		ConPrintf("Build Wizard generation failed: %s", tostring(result))
 		-- shortcut: a failed run can leave the loadouts it already made; remove them automatically when regenerate lands
@@ -172,13 +173,13 @@ end
 
 function BuildWizardTabClass:StatusText()
 	if not self.selfTestOk then
-		return "^1The Build Wizard needs an update for this version of Path of Building. Your builds and Path of Building are unaffected."
+		return "^1The Build Wizard needs an update for this version of Path of Building. Your builds and Path of Building are unaffected. Check for a newer Build Wizard release."
 	end
 	if not self:IsSelectionSupported() then
 		return "^7Pick a class, an ascendancy and a main skill. ^8This combination is coming soon; for now the wizard supports "
 			.. Supported.pairs[1].class .. " / " .. Supported.pairs[1].ascendancy .. " with " .. Supported.pairs[1].skill .. "."
 	end
-	return "^7Pick a class, an ascendancy and a main skill, then press Generate."
+	return "^7Ready: press Generate, or change the choices below first."
 end
 
 -- Inputs live in a <BuildWizard> section. Child nodes we don't know (from a newer wizard) are kept untouched.
