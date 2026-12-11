@@ -15,6 +15,9 @@ local SLOT_NAMES = { ["Weapon 1"] = "Main hand", ["Weapon 2"] = "Off hand" }
 function Explain.Notes(input, results)
 	local lines = { }
 	line(lines, "Build Wizard %s: %s (%s), main skill %s, trade league %s.", Version.version, input.class, input.ascendancy, input.skill, input.league or "not chosen")
+	if input.picked then
+		line(lines, "Ascendancy: %s, picked for you. PoB compared the endgame of every %s ascendancy (see the Endgame section).", input.ascendancy, input.class)
+	end
 	line(lines, "")
 	line(lines, "Start here:")
 	line(lines, "  1) In the loadout dropdown at the top of the window, choose \"%s\".", results[1].title)
@@ -53,8 +56,9 @@ function Explain.Notes(input, results)
 			line(lines, "and get all three to the maximum once you reach endgame maps.")
 		end
 		for _, other in ipairs(result.alternatives or { }) do
-			line(lines, "Defence: built around %s. PoB also tried %s: that version had %+.0f%% damage and %+.0f%% effective health, so it wasn't kept.",
-				result.style.name, other.style.name, Score.Percent(other.stats.dps, stats.dps), Score.Percent(other.stats.ehp, stats.ehp))
+			local tried = other.ascendancy == input.ascendancy and other.style.name or other.ascendancy .. " built around " .. other.style.name
+			line(lines, "Built as %s around %s. PoB also tried %s: that version had %+.0f%% damage and %+.0f%% effective health, so it wasn't kept.",
+				input.ascendancy, result.style.name, tried, Score.Percent(other.stats.dps, stats.dps), Score.Percent(other.stats.ehp, stats.ehp))
 		end
 		line(lines, "")
 		line(lines, "Skill: %s", result.skillWhy)

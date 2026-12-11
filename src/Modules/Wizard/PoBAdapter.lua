@@ -21,6 +21,7 @@ local function contract(build)
 		{ "build:SaveDB", build.SaveDB },
 		{ "build.data.gems", build.data and build.data.gems },
 		{ "SkillType", SkillType },
+		{ "itemLib.getRuneforgedPrefix", itemLib and itemLib.getRuneforgedPrefix },
 		{ "treeTab:GetSpecList", build.treeTab and build.treeTab.GetSpecList },
 		{ "spec:SelectClass", build.spec and build.spec.SelectClass },
 		{ "spec:SelectAscendClass", build.spec and build.spec.SelectAscendClass },
@@ -258,7 +259,8 @@ function Adapter.Stats(output)
 		return math.max(0, (output["Req" .. attr] or 0) - (output[attr] or 0))
 	end
 	return {
-		dps = output.CombinedDPS or 0,
+		-- a minion main skill's damage is in output.Minion (BuildDisplayStats minionDisplayStats); it's absent otherwise
+		dps = (output.CombinedDPS or 0) + (output.Minion and output.Minion.CombinedDPS or 0),
 		ehp = output.TotalEHP or 0,
 		life = output.Life or 0,
 		energyShield = output.EnergyShield or 0,
@@ -649,6 +651,8 @@ function Adapter.BaseCandidates(build, slotName, charLevel, excludedTags)
 		local excluded = false
 		for _, tag in ipairs(excludedTags or { }) do
 			excluded = excluded or base.tags[tag]
+			-- most Runeforged weapon and armour bases carry no runeforged tag; PoB knows them by name (ItemTools.lua)
+			excluded = excluded or (tag == "runeforged" and itemLib.getRuneforgedPrefix(base.name) ~= nil)
 		end
 		if excluded then goto nextBase end
 		-- hidden bases are left out of PoB's own crafting list too (Data.lua itemBaseLists): unique-only and similar

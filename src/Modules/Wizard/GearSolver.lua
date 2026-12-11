@@ -74,14 +74,10 @@ local function bestAffix(build, evaluate, current, slot, plan, style)
 	return best
 end
 
--- Solves every slot for the active loadout. rarity: "MAGIC" or "RARE" items. resCapRequired: missing resistance is an error
--- (endgame); otherwise resistance gets gear room first as far as it goes (campaign, CLAUDE.md rule 4 as changed on #10).
--- Attribute requirements are always required. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
-function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
-	local plans = { }
-
-	-- 1. bases: best base by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix
-	for _, slot in ipairs(Solver.gear.slots) do
+-- Best base for one slot by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix.
+-- Equips it and returns its plan (nil if the slot has no candidate).
+local function equipBestBase(build, slot, charLevel, rarity, style)
+	do
 		local evaluate, current = Adapter.Evaluator(build)
 		local tied, bestBare = { }, nil
 		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags)) do
@@ -108,10 +104,32 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
 			end
 		end
 		if best then
-			plans[slot] = best.plan
 			best.plan.text = textOf(build, best.plan)
 			Adapter.EquipItem(build, slot, best.plan.text)
+			return best.plan
 		end
+	end
+end
+
+-- Equips bare weapon bases before supports and the tree are chosen: an attack does no damage without its weapon, so
+-- otherwise every support and damage node would score 0 for it. Solve re-picks the weapons with the full build later.
+function GearSolver.EquipWeaponBases(build, charLevel, rarity, style)
+	for _, slot in ipairs(Solver.gear.slots) do
+		if Solver.gear.lookaheadSlots[slot] then
+			equipBestBase(build, slot, charLevel, rarity, style)
+		end
+	end
+end
+
+-- Solves every slot for the active loadout. rarity: "MAGIC" or "RARE" items. resCapRequired: missing resistance is an error
+-- (endgame); otherwise resistance gets gear room first as far as it goes (campaign, CLAUDE.md rule 4 as changed on #10).
+-- Attribute requirements are always required. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
+function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
+	local plans = { }
+
+	-- 1. bases
+	for _, slot in ipairs(Solver.gear.slots) do
+		plans[slot] = equipBestBase(build, slot, charLevel, rarity, style)
 	end
 
 	-- 2. needs before score: first what the stage requires (attributes always, resistances where resCapRequired), then on
