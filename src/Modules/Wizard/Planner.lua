@@ -37,7 +37,7 @@ function Planner.SolveStage(build, input, index, stage, allowed)
 	TreePather.ChooseAttributes(build)
 	result.pointsUsed = Adapter.PassivePointsUsed(build)
 
-	result.gear = GearSolver.Solve(build, level)
+	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired)
 	result.questWhys = ConfigPlanner.ChooseQuestRewards(build, stage)
 	local _, stats = Adapter.Evaluator(build)
 	result.stats = stats

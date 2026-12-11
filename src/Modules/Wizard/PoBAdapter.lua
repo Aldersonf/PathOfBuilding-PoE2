@@ -467,9 +467,16 @@ function Adapter.ParseItem(text)
 end
 
 -- baseId: the key of build.data.itemBases. Written with "Base Type Id" because some bases share a name (Item.lua ~L1995).
-local function baseText(build, baseId, prefixIds, suffixIds, roll)
+-- rarity: "MAGIC" or "RARE" (magic items have no separate title line).
+local function baseText(build, baseId, prefixIds, suffixIds, roll, rarity)
 	local base = assert(build.data.itemBases[baseId], "unknown item base: " .. tostring(baseId))
-	local lines = { "Rarity: RARE", "Build Wizard target", base.name, "Base Type Id: " .. baseId, "Crafted: true" }
+	local lines = { "Rarity: " .. (rarity or "RARE") }
+	if rarity ~= "MAGIC" then
+		table.insert(lines, "Build Wizard target")
+	end
+	for _, line in ipairs({ base.name, "Base Type Id: " .. baseId, "Crafted: true" }) do
+		table.insert(lines, line)
+	end
 	for _, id in ipairs(prefixIds) do
 		table.insert(lines, "Prefix: {range:" .. roll .. "}" .. id)
 	end
@@ -492,17 +499,17 @@ function Adapter.BaseName(build, baseId)
 	return assert(build.data.itemBases[baseId], "unknown item base: " .. tostring(baseId)).name
 end
 
--- A rare item as PoB item text: the base, its implicits and the given affix mod ids, each rolled at `roll` (0 = lowest,
--- 1 = highest) within its range. Same path as the Items tab's crafting (Item.lua Craft).
-function Adapter.CraftRare(build, baseId, prefixIds, suffixIds, roll)
-	local item = new("Item"):Item(baseText(build, baseId, prefixIds, suffixIds, roll))
+-- A magic or rare item as PoB item text: the base, its implicits and the given affix mod ids, each rolled at `roll`
+-- (0 = lowest, 1 = highest) within its range. Same path as the Items tab's crafting (Item.lua Craft). rarity defaults to RARE.
+function Adapter.CraftItem(build, baseId, prefixIds, suffixIds, roll, rarity)
+	local item = new("Item"):Item(baseText(build, baseId, prefixIds, suffixIds, roll, rarity))
 	item:Craft()
 	return item:BuildRaw()
 end
 
--- How many prefixes and suffixes a rare of this base can have (Item.lua ~L1816).
-function Adapter.AffixLimits(build, baseName)
-	local item = Adapter.ParseItem(baseText(build, baseName, { }, { }, 0))
+-- How many prefixes and suffixes an item of this base and rarity can have (Item.lua ~L1807-1820).
+function Adapter.AffixLimits(build, baseName, rarity)
+	local item = Adapter.ParseItem(baseText(build, baseName, { }, { }, 0, rarity))
 	return item.prefixes.limit or item.affixLimit / 2, item.suffixes.limit or item.affixLimit / 2
 end
 
@@ -578,7 +585,7 @@ function Adapter.AffixOptions(build, baseName, charLevel)
 		if (mod.type == "Prefix" or mod.type == "Suffix") and item:GetModSpawnWeight(mod) > 0 then
 			local key = baseName .. "|" .. mod.level -- the requirement a mod adds depends only on its level (Item.lua Craft)
 			if not modLevelCache[key] then
-				local text = Adapter.CraftRare(build, baseName, mod.type == "Prefix" and { id } or { }, mod.type == "Suffix" and { id } or { }, 0)
+				local text = Adapter.CraftItem(build, baseName, mod.type == "Prefix" and { id } or { }, mod.type == "Suffix" and { id } or { }, 0)
 				modLevelCache[key] = Adapter.ItemRequirements(text).level
 			end
 			if modLevelCache[key] <= charLevel then

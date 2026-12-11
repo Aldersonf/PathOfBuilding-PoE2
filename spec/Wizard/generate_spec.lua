@@ -31,12 +31,18 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 		end
 	end)
 
-	it("caps elemental resistances and meets attribute requirements at every stage", function()
+	it("caps resistances where the stage requires it, warns otherwise, and meets attribute requirements everywhere", function()
+		local notes = build.notesTab.controls.edit.buf
 		for _, result in ipairs(plan.stages) do
 			Adapter.ActivateLoadout(build, result.title)
 			local _, stats = Adapter.Evaluator(build)
+			local section = notes:match("== " .. result.title:gsub("%p", "%%%0") .. " ==(.-)\n== ") or notes:match("== " .. result.title:gsub("%p", "%%%0") .. " ==(.*)")
 			for element, missing in pairs(stats.missingRes) do
-				assert.are.equal(0, missing, result.title .. ": " .. element .. " resistance")
+				if result.stage.resCapRequired then
+					assert.are.equal(0, missing, result.title .. ": " .. element .. " resistance")
+				elseif missing > 0 then
+					assert.truthy(section:find(element:lower() .. "[%a, ]* resistance below the cap"), result.title .. ": Notes warn about " .. element)
+				end
 			end
 			for attribute, short in pairs(stats.attributeShort) do
 				assert.are.equal(0, short, result.title .. ": " .. attribute)
@@ -53,6 +59,11 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 					assert.is_true(Adapter.ItemRequirements(item.text).level <= result.level, result.title .. " " .. slot .. " level requirement")
 					assert.is_nil(item.baseName:find("Runeforged", 1, true), result.title .. " " .. slot .. ": " .. item.baseName)
 					assert.is_true(#item.Prefix <= item.limit.Prefix and #item.Suffix <= item.limit.Suffix, result.title .. " " .. slot .. " affix count")
+					assert.are.equal(result.stage.itemRarity, item.rarity, result.title .. " " .. slot .. " rarity")
+					assert.truthy(item.text:find("Rarity: " .. result.stage.itemRarity, 1, true), result.title .. " " .. slot .. " item text rarity")
+					if item.rarity == "MAGIC" then
+						assert.are.same({ Prefix = 1, Suffix = 1 }, item.limit, "PoB's magic item affix limits")
+					end
 				end
 			end
 		end

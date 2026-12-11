@@ -9,7 +9,8 @@ Run headless through `HeadlessWrapper`. For each build in the **reference matrix
 2 representative skills listed in `spec/Wizard/matrix.lua`) and every stage, check the following.
 
 ## Hard constraints (any failure means FAIL)
-- [ ] Elemental resistances ≥ cap at that stage after its penalty and bonuses (read from PoB output with the stage config applied).
+- [ ] Endgame stages (`resCapRequired`): elemental resistances ≥ cap after the stage's penalty and bonuses (read from PoB output
+      with the stage config applied). Campaign stages: no FAIL, but Notes must warn when under the cap (user decision, #10).
 - [ ] Attribute requirements met for every equipped item and gem.
 - [ ] Spirit reservation ≤ available spirit.
 - [ ] Gem levels/tiers ≤ the stage's `maxGemTier`. Support count ≤ `supportSlots`.

@@ -20,9 +20,9 @@ end
 
 -- A planned item: base, chosen affixes, room left.
 -- plan.options (the affixes the base can roll) is built on first use: most candidate bases are only compared bare.
-local function newPlan(build, baseName, charLevel)
-	local prefixLimit, suffixLimit = Adapter.AffixLimits(build, baseName)
-	return setmetatable({ base = baseName, baseName = Adapter.BaseName(build, baseName), limit = { Prefix = prefixLimit, Suffix = suffixLimit },
+local function newPlan(build, baseName, charLevel, rarity)
+	local prefixLimit, suffixLimit = Adapter.AffixLimits(build, baseName, rarity)
+	return setmetatable({ base = baseName, baseName = Adapter.BaseName(build, baseName), rarity = rarity, limit = { Prefix = prefixLimit, Suffix = suffixLimit },
 		Prefix = { }, Suffix = { }, groups = { }, why = { } }, { __index = function(plan, key)
 			if key == "options" then
 				rawset(plan, "options", Adapter.AffixOptions(build, baseName, charLevel))
@@ -44,7 +44,7 @@ local function textOf(build, plan, extra)
 	if extra then
 		table.insert(extra.type == "Prefix" and prefixes or suffixes, extra.id)
 	end
-	return Adapter.CraftRare(build, plan.base, prefixes, suffixes, Solver.gear.affixRoll)
+	return Adapter.CraftItem(build, plan.base, prefixes, suffixes, Solver.gear.affixRoll, plan.rarity)
 end
 
 local function fits(plan, option)
@@ -74,8 +74,10 @@ local function bestAffix(build, evaluate, current, slot, plan, filter)
 	return best
 end
 
--- Solves every slot for the active loadout. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
-function GearSolver.Solve(build, charLevel)
+-- Solves every slot for the active loadout. rarity: "MAGIC" or "RARE" items. resCapRequired: missing resistance is an error
+-- (endgame); otherwise resistance gets gear room first as far as it goes (campaign, CLAUDE.md rule 4 as changed on #10).
+-- Attribute requirements are always required. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
+function GearSolver.Solve(build, charLevel, rarity, resCapRequired)
 	local plans = { }
 
 	-- 1. bases: best base by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix
@@ -83,7 +85,7 @@ function GearSolver.Solve(build, charLevel)
 		local evaluate, current = Adapter.Evaluator(build)
 		local tied, bestBare = { }, nil
 		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags)) do
-			local plan = newPlan(build, baseName, charLevel)
+			local plan = newPlan(build, baseName, charLevel, rarity)
 			local gain = Score.Gain(evaluate({ slot = slot, item = textOf(build, plan) }), current)
 			if Solver.gear.lookaheadSlots[slot] then
 				local top = bestAffix(build, evaluate, current, slot, plan)
@@ -112,7 +114,7 @@ function GearSolver.Solve(build, charLevel)
 		end
 	end
 
-	-- 2. hard constraints: resistances and attributes
+	-- 2. constraints first: resistances and attributes
 	local constraintTags = { resistance = true, attribute = true }
 	while true do
 		local evaluate, current = Adapter.Evaluator(build)
@@ -127,8 +129,13 @@ function GearSolver.Solve(build, charLevel)
 				if fits(plan, option) and hasTag(option, constraintTags) then
 					local stats = evaluate({ slot = slot, item = textOf(build, plan, option) })
 					local reduced = deficit - Score.Deficit(stats)
-					if reduced > 0 and (not best or reduced > best.reduced) then
-						best = { slot = slot, option = option, reduced = reduced }
+					-- ties go to the option that leaves the worst element least short, so resistance is spread evenly
+					local worst = 0
+					for _, missing in pairs(stats.missingRes) do
+						worst = math.max(worst, missing)
+					end
+					if reduced > 0 and (not best or reduced > best.reduced or (reduced == best.reduced and worst < best.worst)) then
+						best = { slot = slot, option = option, reduced = reduced, worst = worst }
 					end
 				end
 			end
@@ -136,15 +143,19 @@ function GearSolver.Solve(build, charLevel)
 		if not best then
 			local missing = { }
 			for element, value in pairs(current.missingRes) do
-				if value > 0 then table.insert(missing, string.format("%s resistance %d%% short", element, value)) end
+				if value > 0 and resCapRequired then table.insert(missing, string.format("%s resistance %d%% short", element, value)) end
 			end
 			for attribute, value in pairs(current.attributeShort) do
 				if value > 0 then table.insert(missing, string.format("%s %d short", attribute, value)) end
 			end
 			table.sort(missing)
+			if #missing == 0 then
+				break -- campaign stage: resistance got all the room the gear has; Notes show what's left
+			end
 			error("Couldn't meet the gear requirements at level " .. charLevel .. ": " .. table.concat(missing, ", "))
 		end
-		add(build, best.slot, plans[best.slot], best.option, best.option.text .. " (needed for resistances or attributes)")
+		add(build, best.slot, plans[best.slot], best.option, best.option.text
+			.. (hasTag(best.option, { resistance = true }) and " (for resistance)" or " (for attribute requirements)"))
 	end
 
 	-- 3. fill the remaining affix room by score

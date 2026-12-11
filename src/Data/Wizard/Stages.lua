@@ -23,6 +23,10 @@ return {
 			ascendancyPoints = 0,
 			-- source: user decision on #10: a new skill gem's 2 support sockets, no Jeweller's Orb yet
 			supportSockets = 2,
+			-- source: user decision on #10 (2026-12-11): Act 1 gear is mostly magic items, upgraded often
+			itemRarity = "MAGIC",
+			-- source: user decision on #10 (2026-12-11): players normally cap resistances in early maps, not the campaign
+			resCapRequired = false,
 		},
 		{
 			id = "endgame",
@@ -37,6 +41,10 @@ return {
 			ascendancyPoints = 8,
 			-- source: user decision on #10: a bought Perfect Jeweller's Orb (sets support sockets to 5, the maximum)
 			supportSockets = 5,
+			-- source: user decision on #10 (2026-12-11): rares from the endgame on
+			itemRarity = "RARE",
+			-- source: CLAUDE.md rule 4, as changed by the user on #10 (2026-12-11): resistances must be capped at endgame
+			resCapRequired = true,
 		},
 	},
 }
