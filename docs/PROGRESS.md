@@ -8,7 +8,7 @@ Status values: todo · in progress · done
 |---|---|---|---|---|
 | Setup | done | build-wizard | - | Fork default branch is build-wizard; Actions enabled |
 | 0. Spike: headless loadout round-trip | done | phase-0-spike | 0.1.0 | Released 2026-12-10, tested with PoB 0.24.0; user confirmed loadouts in PoB |
-| 1. Vertical slice: one class + skill end to end | todo | phase-1-slice | 0.2.0 (planned) |  |
+| 1. Vertical slice: one class + skill end to end | done | phase-1-slice | 0.2.0 | Released 2026-12-11: Sorceress/Stormweaver/Spark, Act 1 + Endgame; user confirmed in PoB |
 | 2. Gems + temp skill | todo | phase-2-gems | 0.3.0 (planned) |  |
 | 3. Tree pathing | todo | phase-3-tree | 0.4.0 (planned) |  |
 | 4. Gear + resist solver | todo | phase-4-gear | 0.5.0 (planned) |  |
@@ -23,8 +23,13 @@ Status values: todo · in progress · done
 - 2026-12-10 - AddSkillGroup builds groups like ImportTab, not PasteSocketGroup - PasteSocketGroup reads the user's clipboard (#4)
 - 2026-12-10 - Main skill stays at the same socket-group index in every stage - mainSocketGroup and character level are build-wide (#3)
 - 2026-12-10 - run-tests.sh runs wizard specs by default; PoB's System specs only on demand - upstream CI is red on its own (#5)
+- 2026-12-11 - Normal item bases only (no Runeforged etc.) - user decision (#10)
+- 2026-12-11 - Res cap hard at endgame only; campaign puts res first and the Notes warn - user decision, CLAUDE.md rule 4 (#10)
+- 2026-12-11 - Act 1 magic items, endgame rares - user decision (#10)
+- 2026-12-11 - Endgame solved per defence style (life, energy shield), best kept - local optimum seen against poe.ninja references (#10)
+- 2026-12-11 - Every reached quest reward is taken, choices always set - user requirement (#10)
+- 2026-12-11 - Support gem tier limited by area level (Stages.supportTiers) - user table (#21)
 
 ## Open questions for the user
 <!-- anything Claude needs a human (PoE2 player) judgement on -->
-- Phase 1: which class + skill pair is the vertical slice? (#8)
 - Phase 1: reuse or remove the "Default" loadout every new build has?
