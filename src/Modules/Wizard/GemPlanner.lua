@@ -3,18 +3,24 @@
 local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
 local Score = LoadModule("Modules/Wizard/Score")
 local Solver = LoadModule("Data/Wizard/Solver")
+local Supported = LoadModule("Data/Wizard/Supported")
 
 local GemPlanner = { }
 
--- Adds the main skill at the highest level the character can use. If the character can't use it yet, a temp skill takes
--- its place in the same group (leveling-plan). Returns the group index, a "why" line and the temp skill's name (or nil).
+-- Adds the main skill at the highest level the character can use. Returns the group index.
 function GemPlanner.AddMainSkill(build, skillName, charLevel)
 	local gemId = assert(Adapter.FindGem(build, skillName), "no skill gem named " .. tostring(skillName))
+	return Adapter.AddSkillGroup(build, { { gemId = gemId, level = Adapter.GemLevelFor(build, gemId, charLevel) } }, { label = "Main skill", main = true })
+end
+
+-- If the character can't use the main skill in `group` yet, a temp skill takes its place (leveling-plan). Call it with the
+-- stage's weapon equipped, so attack temp skills are compared by real DPS. Returns a "why" line and the temp skill's name (or nil).
+function GemPlanner.UseTempSkillIfNeeded(build, group, skillName, charLevel)
+	local gemId = assert(Adapter.FindGem(build, skillName), "no skill gem named " .. tostring(skillName))
 	local level = Adapter.GemLevelFor(build, gemId, charLevel)
-	local group = Adapter.AddSkillGroup(build, { { gemId = gemId, level = level } }, { label = "Main skill", main = true })
 	local unlockLevel = Adapter.SkillInfo(build, gemId).unlockLevel
 	if unlockLevel <= charLevel then
-		return group, string.format("%s at gem level %d (the highest a level %d character can use).", skillName, level, charLevel)
+		return string.format("%s at gem level %d (the highest a level %d character can use).", skillName, level, charLevel)
 	end
 	local temp = GemPlanner.PickTempSkill(build, group, skillName, charLevel)
 	if not temp then
@@ -22,8 +28,21 @@ function GemPlanner.AddMainSkill(build, skillName, charLevel)
 	end
 	local tempLevel = Adapter.GemLevelFor(build, temp.gemId, charLevel)
 	Adapter.SetGroupSkill(build, group, temp.gemId, tempLevel)
-	return group, string.format("%s at gem level %d, for now. %s needs character level %d, so use %s until then: it uses the same weapon and is the closest match.",
+	return string.format("%s at gem level %d, for now. %s needs character level %d, so use %s until then: it uses the same weapon and is the closest match.",
 		temp.name, tempLevel, skillName, unlockLevel, temp.name), temp.name
+end
+
+-- Can this skill (an Adapter.SkillInfo) carry a build as the main or temp skill? By PoB skill types (Supported.lua).
+function GemPlanner.IsMainSkill(skill)
+	local function any(names)
+		for _, name in ipairs(names) do
+			if skill.types[name] then
+				return true
+			end
+		end
+		return false
+	end
+	return any(Supported.mainSkillTypes) and not any(Supported.notMainSkillTypes)
 end
 
 local function shared(a, b, names)
@@ -51,15 +70,13 @@ end
 
 -- Temp skill for a stage where the main skill isn't usable yet: a skill usable at charLevel with the main skill's weapon
 -- type, ranked by shared damage types, then shared delivery, then PoB DPS (Solver.tempSkill). `group` holds the main skill
--- slot to try candidates in. Only damage skills (PoB SkillType Damage or Attack) count. Returns the picked skill info or nil.
--- shortcut: with no weapon equipped every attack scores 0 DPS, so attack ties fall to name order; pass the stage's weapon
--- in when attack builds are widened in.
+-- slot to try candidates in. Only skills that pass IsMainSkill count. Returns the picked skill info or nil.
 function GemPlanner.PickTempSkill(build, group, mainName, charLevel)
 	local wanted = Adapter.SkillInfo(build, assert(Adapter.FindGem(build, mainName), "no skill gem named " .. tostring(mainName)))
 	local evaluate = Adapter.Evaluator(build)
 	local best
 	for _, candidate in ipairs(Adapter.SkillGemList(build)) do
-		if candidate.unlockLevel <= charLevel and candidate.name ~= mainName and (candidate.types.Damage or candidate.types.Attack) and sameWeapon(wanted, candidate) then
+		if candidate.unlockLevel <= charLevel and candidate.name ~= mainName and GemPlanner.IsMainSkill(candidate) and sameWeapon(wanted, candidate) then
 			local key = { shared(wanted.types, candidate.types, Solver.tempSkill.damageTypes), shared(wanted.types, candidate.types, Solver.tempSkill.deliveryTypes) }
 			if not best or key[1] > best.key[1] or (key[1] == best.key[1] and key[2] >= best.key[2]) then
 				local stats = Adapter.TrySkill(build, evaluate, group, candidate.gemId, Adapter.GemLevelFor(build, candidate.gemId, charLevel))
