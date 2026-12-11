@@ -20,6 +20,7 @@ local function contract(build)
 		{ "build:SetActiveLoadout", build.SetActiveLoadout },
 		{ "build:SaveDB", build.SaveDB },
 		{ "build.data.gems", build.data and build.data.gems },
+		{ "SkillType", SkillType },
 		{ "treeTab:GetSpecList", build.treeTab and build.treeTab.GetSpecList },
 		{ "spec:SelectClass", build.spec and build.spec.SelectClass },
 		{ "spec:SelectAscendClass", build.spec and build.spec.SelectAscendClass },
@@ -443,7 +444,59 @@ function Adapter.GemLevelFor(build, gemId, charLevel)
 	return best
 end
 
--- Every obtainable support gem: { { gemId, name, tier, families = { ... } }, ... } sorted by name. Families are the groups
+-- What a skill gem is, for the temp-skill picker: { gemId, name, tier, weaponTypes = { Bow = true, ... } or nil (no weapon
+-- needed, e.g. spells), types = { Fire = true, Spell = true, ... } } with type names as in PoB's SkillType (Data/Global.lua).
+local function skillInfo(gemId, gem)
+	local types = { }
+	for name, value in pairs(SkillType) do
+		if gem.grantedEffect.skillTypes[value] then
+			types[name] = true
+		end
+	end
+	return { gemId = gemId, name = gem.name, tier = gem.Tier or 0, weaponTypes = gem.grantedEffect.weaponTypes, types = types }
+end
+
+function Adapter.SkillInfo(build, gemId)
+	return skillInfo(gemId, assert(build.data.gems[gemId], "unknown gem id: " .. tostring(gemId)))
+end
+
+-- Every obtainable active skill gem (tier > 0, as for supports), sorted by name.
+function Adapter.SkillGemList(build)
+	local list, seen = { }, { }
+	for gemId, gem in pairs(build.data.gems) do
+		if gem.tags and not gem.tags.support and (gem.Tier or 0) > 0 and gem.grantedEffect and not seen[gem.name] then
+			seen[gem.name] = true
+			table.insert(list, skillInfo(gemId, gem))
+		end
+	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+-- Replaces the group's first gem (its skill), shaped as AddGemToGroup makes gems. Returns the gem entry it replaced.
+function Adapter.SetGroupSkill(build, groupIndex, gemId, level)
+	local group = assert(build.skillsTab.socketGroupList[groupIndex], "no socket group " .. tostring(groupIndex))
+	local gemData = assert(build.data.gems[gemId], "unknown gem id: " .. tostring(gemId))
+	local old = group.gemList[1]
+	group.gemList[1] = { gemId = gemId, nameSpec = gemData.name, skillId = gemData.grantedEffectId, level = level or 1, quality = 0,
+		enabled = true, enableGlobal1 = true, enableGlobal2 = true, count = 1 }
+	build.skillsTab:ProcessSocketGroup(group)
+	build.buildFlag = true
+	return old
+end
+
+-- Stats with the group's skill swapped for another skill; the group is restored afterwards.
+function Adapter.TrySkill(build, evaluate, groupIndex, gemId, level)
+	local group = build.skillsTab.socketGroupList[groupIndex]
+	local old = Adapter.SetGroupSkill(build, groupIndex, gemId, level)
+	local ok, stats = pcall(evaluate)
+	group.gemList[1] = old
+	build.skillsTab:ProcessSocketGroup(group)
+	assert(ok, stats)
+	return stats
+end
+
+-- Every obtainable support gem:{ { gemId, name, tier, families = { ... } }, ... } sorted by name. Families are the groups
 -- PoB lets only one of apply (CalcSetup.lua addBestSupport).
 function Adapter.SupportGemList(build)
 	local list, seen = { }, { }
