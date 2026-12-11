@@ -1,7 +1,8 @@
 -- Build Wizard tab: the player picks class, ascendancy, main skill and trade league, then presses Generate.
--- PoB data comes only through PoBAdapter. Generate is enabled once the generator exists (issue #10).
+-- PoB data comes only through PoBAdapter; Generate runs Modules/Wizard/Planner.
 local Adapter = LoadModule("Modules/Wizard/PoBAdapter")
 local Supported = LoadModule("Data/Wizard/Supported")
+local Planner = LoadModule("Modules/Wizard/Planner")
 local t_insert = table.insert
 
 local COMING_SOON = " ^8(coming soon)"
@@ -73,9 +74,18 @@ function BuildWizardTabClass:BuildWizardTab(build)
 		return self.leagueNote or ""
 	end)
 
-	self.controls.generate = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 0, 36, 120, 24 }, "Generate", function() end)
-	self.controls.generate.enabled = function() return false end
-	self.controls.generate.tooltipText = "Generating a build is being built. It arrives in the next update."
+	self.controls.generate = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.leagueLabel, "TOPLEFT" }, { 0, 36, 120, 24 }, "Generate", function()
+		self:Generate()
+	end)
+	self.controls.generate.enabled = function()
+		return self:IsSelectionSupported()
+	end
+	self.controls.generate.tooltipText = "Adds one loadout per stage (Act 1 and Endgame for now) to this build: passive tree, skill gems, gear and settings.\n"
+		.. "The Notes tab explains every choice.\n"
+		.. "It takes a minute or two, and Path of Building doesn't respond until it's done."
+	self.controls.result = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.generate, "TOPLEFT" }, { 0, 34, 0, 16 }, function()
+		return self.resultText or ""
+	end)
 
 	self:RefreshPickers()
 	return self
@@ -140,6 +150,19 @@ function BuildWizardTabClass:StartLeagueFetch()
 		self.leagues = { "Standard", "Hardcore" }
 		self.leagueNote = "^8Couldn't reach the trade site, showing the permanent leagues."
 		self:RefreshLeagues()
+	end
+end
+
+-- Runs the generator. Any wizard error becomes a message here; it never reaches PoB (upstream-compatibility rule 3).
+function BuildWizardTabClass:Generate()
+	local ok, result = pcall(Planner.Generate, self.build, copyTable(self.input))
+	if ok then
+		self.resultText = string.format("^2Done: %d loadouts added. ^7Pick one from the loadout list at the top; the Notes tab explains each choice.", #result.stages)
+	else
+		ConPrintf("Build Wizard generation failed: %s", tostring(result))
+		-- shortcut: a failed run can leave the loadouts it already made; remove them automatically when regenerate lands
+		self.resultText = "^1Couldn't generate this build: " .. tostring(result):gsub("^[^\n]-%.lua:%d+: ", "")
+			.. "^7\nAny loadouts it already added can be deleted from the loadout list."
 	end
 end
 
