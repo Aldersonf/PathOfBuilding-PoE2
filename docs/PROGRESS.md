@@ -9,7 +9,7 @@ Status values: todo · in progress · done
 | Setup | done | build-wizard | - | Fork default branch is build-wizard; Actions enabled |
 | 0. Spike: headless loadout round-trip | done | phase-0-spike | 0.1.0 | Released 2026-12-10, tested with PoB 0.24.0; user confirmed loadouts in PoB |
 | 1. Vertical slice: one class + skill end to end | done | phase-1-slice | 0.2.0 | Released 2026-12-11: Sorceress/Stormweaver/Spark, Act 1 + Endgame; user confirmed in PoB |
-| 2. Gems + temp skill | todo | phase-2-gems | 0.3.0 (planned) |  |
+| 2. Gems + temp skill | in progress | phase-2-gems | 0.3.0 (planned) | #18 done: 6 stages (Act 1-4, Interludes, Endgame) |
 | 3. Tree pathing | todo | phase-3-tree | 0.4.0 (planned) |  |
 | 4. Gear + resist solver | todo | phase-4-gear | 0.5.0 (planned) |  |
 | 5. Jewels | todo | phase-5-jewels | 0.6.0 (planned) |  |
@@ -29,6 +29,8 @@ Status values: todo · in progress · done
 - 2026-12-11 - Endgame solved per defence style (life, energy shield), best kept - local optimum seen against poe.ninja references (#10)
 - 2026-12-11 - Every reached quest reward is taken, choices always set - user requirement (#10)
 - 2026-12-11 - Support gem tier limited by area level (Stages.supportTiers) - user table (#21)
+- 2026-12-11 - Stages Act 1-4, Interludes, Endgame; support sockets 2/3/4/4/5; rares from Act 2 - user decisions (#18)
+- 2026-12-11 - Stage area level = highest quest area per act in PoB data, not WorldAreas - WorldAreas has stray entries; understates by 1 (#18)
 
 ## Open questions for the user
 <!-- anything Claude needs a human (PoE2 player) judgement on -->
