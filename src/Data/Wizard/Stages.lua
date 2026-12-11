@@ -8,6 +8,16 @@ return {
 	patch = "0.5.x",
 	-- source: user decision on #10 (2026-12-10): plan each campaign stage 2 levels above the act's highest area level
 	overLevel = 2,
+	-- Highest support gem tier a player can have, by the highest area level reached (PoB gives support gems no level
+	-- requirement, so this is the only limit). source: user on #10 (2026-12-11), from play: Act 1 (1-15) tier 1,
+	-- Act 2 (16-31) tier 2, Act 3 tier 3 from area level 33 and tier 4 at 45, Act 4 (46-53) tier 4, Interludes tier 5 from 55.
+	supportTiers = {
+		{ areaLevel = 1, tier = 1 },
+		{ areaLevel = 16, tier = 2 },
+		{ areaLevel = 33, tier = 3 },
+		{ areaLevel = 45, tier = 4 },
+		{ areaLevel = 55, tier = 5 },
+	},
 	-- Defence floors are a user decision (#13). nil = not decided: the validator warns and no floor is enforced.
 	defenceFloors = nil,
 	stages = {

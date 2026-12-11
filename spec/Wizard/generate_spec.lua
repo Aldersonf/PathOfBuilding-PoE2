@@ -87,9 +87,12 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 		end
 	end)
 
-	it("sockets no more supports than the stage allows and writes the Notes", function()
+	it("sockets no more supports, and no higher support tiers, than the stage allows, and writes the Notes", function()
 		for index, result in ipairs(plan.stages) do
 			assert.is_true(#result.supportWhys <= Stages.stages[index].supportSockets, result.title)
+			for _, support in ipairs(result.supports) do
+				assert.is_true(support.tier <= Planner.MaxSupportTier(Stages.stages[index]), result.title .. ": " .. support.name .. " tier " .. support.tier)
+			end
 		end
 		local notes = build.notesTab.controls.edit.buf
 		for _, result in ipairs(plan.stages) do

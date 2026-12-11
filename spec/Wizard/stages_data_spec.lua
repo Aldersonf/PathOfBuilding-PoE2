@@ -44,6 +44,11 @@ describe("Wizard stage data", function()
 			assert.is_boolean(stage.resCapRequired, stage.id)
 		end
 		assert.is_number(Stages.overLevel)
+		local previous
+		for _, step in ipairs(Stages.supportTiers) do
+			assert.is_true(not previous or (step.areaLevel > previous.areaLevel and step.tier > previous.tier), "supportTiers rise with area level")
+			previous = step
+		end
 		assert.is_true(Stages.stages[#Stages.stages].resCapRequired, "endgame must require capped resistances (CLAUDE.md rule 4)")
 	end)
 end)
