@@ -13,9 +13,9 @@ function GemPlanner.AddMainSkill(build, skillName, charLevel)
 	return group, string.format("%s at gem level %d (the highest a level %d character can use).", skillName, level, charLevel)
 end
 
--- Fills up to `sockets` support sockets. Returns "why" lines.
-function GemPlanner.AddSupports(build, group, sockets, style)
-	local whys, usedFamilies = { }, { }
+-- Fills up to `sockets` support sockets with supports of tier <= maxTier. Returns "why" lines and the picks { name, tier }.
+function GemPlanner.AddSupports(build, group, sockets, maxTier, style)
+	local whys, picks, usedFamilies = { }, { }, { }
 	local candidates = Adapter.SupportGemList(build)
 	for _ = 1, sockets do
 		local evaluate, current = Adapter.Evaluator(build)
@@ -25,7 +25,7 @@ function GemPlanner.AddSupports(build, group, sockets, style)
 			for _, family in ipairs(support.families) do
 				clash = clash or usedFamilies[family]
 			end
-			if not clash then
+			if not clash and support.tier <= maxTier then
 				local stats = Adapter.TryGem(build, evaluate, group, support.gemId, 1)
 				local gain = Score.Gain(stats, current, style)
 				if gain > 0 and (not best or gain > best.gain) then
@@ -42,8 +42,9 @@ function GemPlanner.AddSupports(build, group, sockets, style)
 			usedFamilies[family] = true
 		end
 		table.insert(whys, string.format("%s %s", best.support.name, Score.Effect(best.stats, current)))
+		table.insert(picks, { name = best.support.name, tier = best.support.tier })
 	end
-	return whys
+	return whys, picks
 end
 
 return GemPlanner

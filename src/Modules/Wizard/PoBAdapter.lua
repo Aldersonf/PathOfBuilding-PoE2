@@ -441,14 +441,14 @@ function Adapter.GemLevelFor(build, gemId, charLevel)
 	return best
 end
 
--- Every obtainable support gem: { { gemId, name, families = { ... } }, ... } sorted by name. Families are the groups
+-- Every obtainable support gem: { { gemId, name, tier, families = { ... } }, ... } sorted by name. Families are the groups
 -- PoB lets only one of apply (CalcSetup.lua addBestSupport).
 function Adapter.SupportGemList(build)
 	local list, seen = { }, { }
 	for gemId, gem in pairs(build.data.gems) do
 		if gem.tags and gem.tags.support and (gem.Tier or 0) > 0 and not seen[gem.name] then
 			seen[gem.name] = true
-			table.insert(list, { gemId = gemId, name = gem.name, families = gem.grantedEffect and gem.grantedEffect.gemFamily or { } })
+			table.insert(list, { gemId = gemId, name = gem.name, tier = gem.Tier, families = gem.grantedEffect and gem.grantedEffect.gemFamily or { } })
 		end
 	end
 	table.sort(list, function(a, b) return a.name < b.name end)
