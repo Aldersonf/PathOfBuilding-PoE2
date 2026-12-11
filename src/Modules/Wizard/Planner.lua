@@ -53,6 +53,10 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 
 	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired, style)
 	result.questWhys = ConfigPlanner.ChooseQuestRewards(build, stage, style)
+	local unproven
+	result.configEvidence, unproven = ConfigPlanner.Evidence(build, stage)
+	-- rule 7: no Configuration tab option without a proven source
+	assert(#unproven == 0, result.title .. ": config options with no proven source: " .. table.concat(unproven, ", "))
 	local _, stats = Adapter.Evaluator(build)
 	result.stats = stats
 	return result
