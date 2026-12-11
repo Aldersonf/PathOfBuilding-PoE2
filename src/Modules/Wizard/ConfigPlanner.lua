@@ -21,7 +21,7 @@ end
 
 -- For each reward choice the stage has reached, takes the option PoB scores best (resistance and attribute needs first).
 -- Returns "why" lines.
-function ConfigPlanner.ChooseQuestRewards(build, stage)
+function ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	local whys = { }
 	for _, quest in ipairs(Adapter.QuestRewardOptions(build)) do
 		if quest.choices and quest.areaLevel <= stage.areaLevel then
@@ -31,7 +31,7 @@ function ConfigPlanner.ChooseQuestRewards(build, stage)
 				Adapter.SetConfig(build, quest.var, choice)
 				local _, stats = Adapter.Evaluator(build)
 				if Score.Deficit(stats) < Score.Deficit(bestStats)
-					or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats) > 0) then
+					or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats, style) > 0) then
 					best, bestStats = choice, stats
 				end
 			end

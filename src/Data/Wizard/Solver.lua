@@ -4,6 +4,13 @@ return {
 	-- design choice (#10, crude Phase 1 solver): damage and defence count equally, each relative to the stage's starting value,
 	-- so neither dominates (passive-pathing skill: "normalise against the stage baseline")
 	score = { damage = 1, defence = 1 },
+	-- design choice (#10, after comparing with three endgame Spark builds): greedy choices get stuck on whichever defence
+	-- they start with (with little energy shield, every energy shield node looks weak). So the endgame is solved once per
+	-- style, each scoring defence by its own stat, and the whole build PoB scores best (by effective health) is kept.
+	defenceStyles = {
+		{ name = "life", defence = "ehp" },
+		{ name = "energy shield", defence = "energyShield" },
+	},
 	tree = {
 		-- design choice: nodes further than this many points from the tree are not considered in one step (keeps generation fast)
 		maxPathLength = 6,
