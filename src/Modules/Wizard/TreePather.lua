@@ -52,7 +52,7 @@ end
 -- Spends up to `budget` points. ascendancy: spend ascendancy points instead of main tree points.
 -- allowed: optional set of node ids; only those may be allocated (earlier stages are subsets of the endgame tree).
 -- Returns a list of { id, name, gain } for each target picked, for the Notes "why".
-function TreePather.Solve(build, budget, ascendancy, allowed)
+function TreePather.Solve(build, budget, ascendancy, allowed, style)
 	local picks = { }
 	while true do
 		local used, ascUsed = Adapter.PassivePointsUsed(build)
@@ -73,7 +73,7 @@ function TreePather.Solve(build, budget, ascendancy, allowed)
 		end
 		table.sort(targets, function(a, b) return a.id < b.id end)
 		for _, target in ipairs(targets) do
-			local gain = Score.Gain(evaluate({ nodes = target.path }), current) / #target.path
+			local gain = Score.Gain(evaluate({ nodes = target.path }), current, style) / #target.path
 			if gain > 0 and (not best or gain > best.gain) then
 				best = { id = target.id, path = target.path, gain = gain }
 			end
@@ -88,7 +88,7 @@ function TreePather.Solve(build, budget, ascendancy, allowed)
 end
 
 -- Each allocated attribute node takes whichever attribute PoB scores best for the build.
-function TreePather.ChooseAttributes(build)
+function TreePather.ChooseAttributes(build, style)
 	local graph = Adapter.PassiveGraph(build)
 	local ids = { }
 	for id, entry in pairs(graph) do
@@ -103,7 +103,7 @@ function TreePather.ChooseAttributes(build)
 			Adapter.SwitchAttributeNode(build, id, attribute)
 			local _, stats = Adapter.Evaluator(build)
 			if not best or Score.Deficit(stats) < Score.Deficit(bestStats)
-				or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats) > 0) then
+				or (Score.Deficit(stats) == Score.Deficit(bestStats) and Score.Gain(stats, bestStats, style) > 0) then
 				best, bestStats = attribute, stats
 			end
 		end

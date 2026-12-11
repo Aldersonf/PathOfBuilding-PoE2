@@ -60,12 +60,12 @@ local function add(build, slot, plan, option, why)
 end
 
 -- Best single affix for a plan: option, stats (or nil when nothing gains).
-local function bestAffix(build, evaluate, current, slot, plan, filter)
+local function bestAffix(build, evaluate, current, slot, plan, style)
 	local best
 	for _, option in ipairs(plan.options) do
-		if fits(plan, option) and (not filter or filter(option)) then
+		if fits(plan, option) then
 			local stats = evaluate({ slot = slot, item = textOf(build, plan, option) })
-			local gain = Score.Gain(stats, current)
+			local gain = Score.Gain(stats, current, style)
 			if gain > 0 and (not best or gain > best.gain) then
 				best = { option = option, stats = stats, gain = gain }
 			end
@@ -77,7 +77,7 @@ end
 -- Solves every slot for the active loadout. rarity: "MAGIC" or "RARE" items. resCapRequired: missing resistance is an error
 -- (endgame); otherwise resistance gets gear room first as far as it goes (campaign, CLAUDE.md rule 4 as changed on #10).
 -- Attribute requirements are always required. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
-function GearSolver.Solve(build, charLevel, rarity, resCapRequired)
+function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
 	local plans = { }
 
 	-- 1. bases: best base by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix
@@ -86,9 +86,9 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired)
 		local tied, bestBare = { }, nil
 		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags)) do
 			local plan = newPlan(build, baseName, charLevel, rarity)
-			local gain = Score.Gain(evaluate({ slot = slot, item = textOf(build, plan) }), current)
+			local gain = Score.Gain(evaluate({ slot = slot, item = textOf(build, plan) }), current, style)
 			if Solver.gear.lookaheadSlots[slot] then
-				local top = bestAffix(build, evaluate, current, slot, plan)
+				local top = bestAffix(build, evaluate, current, slot, plan, style)
 				gain = math.max(gain, top and top.gain or 0)
 			end
 			if not bestBare or gain > bestBare then
@@ -100,7 +100,7 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired)
 		local best = tied[1] and { plan = tied[1], gain = -math.huge }
 		if #tied > 1 and not Solver.gear.lookaheadSlots[slot] then
 			for _, plan in ipairs(tied) do
-				local top = bestAffix(build, evaluate, current, slot, plan)
+				local top = bestAffix(build, evaluate, current, slot, plan, style)
 				local gain = top and top.gain or 0
 				if gain > best.gain then
 					best = { plan = plan, gain = gain }
@@ -163,7 +163,7 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired)
 		local plan = plans[slot]
 		while plan do
 			local evaluate, current = Adapter.Evaluator(build)
-			local best = bestAffix(build, evaluate, current, slot, plan)
+			local best = bestAffix(build, evaluate, current, slot, plan, style)
 			if not best then
 				break
 			end

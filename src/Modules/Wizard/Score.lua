@@ -16,8 +16,10 @@ function Score.Percent(new, old)
 	return relative(new, old) * 100
 end
 
-function Score.Gain(stats, current)
-	return Solver.score.damage * relative(stats.dps, current.dps) + Solver.score.defence * relative(stats.ehp, current.ehp)
+-- style: one of Solver.defenceStyles; its `defence` names the stat that counts as defence (default: effective health)
+function Score.Gain(stats, current, style)
+	local defence = style and style.defence or "ehp"
+	return Solver.score.damage * relative(stats.dps, current.dps) + Solver.score.defence * relative(stats[defence], current[defence])
 end
 
 -- The hard constraints the gear must meet (CLAUDE.md rule 4): resistance below the cap and attributes below requirements.

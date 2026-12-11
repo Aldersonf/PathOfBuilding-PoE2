@@ -1,6 +1,7 @@
 -- Build Wizard: the Notes page. Plain English for a new player; every choice says why (CLAUDE.md rule 6).
 local Version = LoadModule("Modules/Wizard/Version")
 local Solver = LoadModule("Data/Wizard/Solver")
+local Score = LoadModule("Modules/Wizard/Score")
 
 local Explain = { }
 
@@ -29,6 +30,10 @@ function Explain.Notes(input, results)
 			line(lines, "Warning: %s resistance below the cap. That's normal in the campaign: improve it as you find better gear, and cap it in early maps.", table.concat(short, ", "))
 		end
 		line(lines, "No minimum life is set yet, so none is enforced.")
+		for _, other in ipairs(result.alternatives or { }) do
+			line(lines, "Defence: built around %s. PoB also tried %s: that version had %+.0f%% damage and %+.0f%% effective health, so it wasn't kept.",
+				result.style.name, other.style.name, Score.Percent(other.stats.dps, stats.dps), Score.Percent(other.stats.ehp, stats.ehp))
+		end
 		line(lines, "")
 		line(lines, "Skill: %s", result.skillWhy)
 		for _, why in ipairs(result.supportWhys) do

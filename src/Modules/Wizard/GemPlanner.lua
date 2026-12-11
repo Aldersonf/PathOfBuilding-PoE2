@@ -14,7 +14,7 @@ function GemPlanner.AddMainSkill(build, skillName, charLevel)
 end
 
 -- Fills up to `sockets` support sockets. Returns "why" lines.
-function GemPlanner.AddSupports(build, group, sockets)
+function GemPlanner.AddSupports(build, group, sockets, style)
 	local whys, usedFamilies = { }, { }
 	local candidates = Adapter.SupportGemList(build)
 	for _ = 1, sockets do
@@ -27,7 +27,7 @@ function GemPlanner.AddSupports(build, group, sockets)
 			end
 			if not clash then
 				local stats = Adapter.TryGem(build, evaluate, group, support.gemId, 1)
-				local gain = Score.Gain(stats, current)
+				local gain = Score.Gain(stats, current, style)
 				if gain > 0 and (not best or gain > best.gain) then
 					best = { support = support, gain = gain, stats = stats }
 				end
