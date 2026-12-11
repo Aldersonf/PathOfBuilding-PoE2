@@ -43,6 +43,7 @@ return {
 		-- Act 2 to Interludes checked 2026-12-11 by poe2-mechanics-expert (findings on #18). Area levels are the highest quest
 		-- area level per act in PoB's QuestRewards.lua; WorldAreas.lua tops are 1 higher (31/45/53), understated on purpose (rule 7).
 		-- Penalties: poe2wiki Maximum_Resistances + guides-factory.com defences guide (0.5.x), penalty of the act you are in.
+		-- Confirmed by the user on #18 (2026-12-11): -10% at the start of each act after the first, -60% at endgame.
 		-- Ascendancy points: maxroll.gg Trials of Ascendancy guide. Support sockets and item rarity: user decisions on #18.
 		{
 			id = "act2",
