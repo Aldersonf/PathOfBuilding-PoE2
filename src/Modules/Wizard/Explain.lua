@@ -1,0 +1,57 @@
+-- Build Wizard: the Notes page. Plain English for a new player; every choice says why (CLAUDE.md rule 6).
+local Version = LoadModule("Modules/Wizard/Version")
+local Solver = LoadModule("Data/Wizard/Solver")
+
+local Explain = { }
+
+local function line(lines, text, ...)
+	table.insert(lines, select("#", ...) > 0 and string.format(text, ...) or text)
+end
+
+function Explain.Notes(input, results)
+	local lines = { }
+	line(lines, "Build Wizard %s: %s (%s), main skill %s, trade league %s.", Version.version, input.class, input.ascendancy, input.skill, input.league or "not chosen")
+	line(lines, "Each stage is a loadout: pick it from the loadout list at the top of PoB.")
+	line(lines, "Items are targets: look for or craft items like these. They assume the lowest roll of every mod.")
+	for _, result in ipairs(results) do
+		local stats = result.stats
+		line(lines, "")
+		line(lines, "== %s ==", result.title)
+		line(lines, "Life %d, Energy Shield %d, %s damage per second %.0f.", stats.life, stats.energyShield, input.skill, stats.dps)
+		line(lines, "Resistances: fire %d%%, cold %d%%, lightning %d%%, chaos %d%%.", stats.resist.Fire, stats.resist.Cold, stats.resist.Lightning, stats.resist.Chaos)
+		line(lines, "No minimum life is set yet, so none is enforced.")
+		line(lines, "")
+		line(lines, "Skill: %s", result.skillWhy)
+		for _, why in ipairs(result.supportWhys) do
+			line(lines, "Support %s", why)
+		end
+		line(lines, "")
+		line(lines, "Passive tree: %d of %d points used.", result.pointsUsed, result.budget)
+		if result.pointsUsed < result.budget then
+			line(lines, "The rest showed no gain in PoB, so they are left for you to spend.")
+		end
+		for _, pick in ipairs(result.treePicks) do
+			line(lines, "  %s", pick.name)
+		end
+		for _, pick in ipairs(result.ascendancyPicks) do
+			line(lines, "  Ascendancy: %s", pick.name)
+		end
+		line(lines, "")
+		line(lines, "Gear (level requirement %d or less):", result.level)
+		for _, slot in ipairs(Solver.gear.slots) do
+			local plan = result.gear[slot]
+			if plan then
+				line(lines, "  %s: %s", slot, plan.baseName)
+				for _, why in ipairs(plan.why) do
+					line(lines, "    %s", why)
+				end
+			end
+		end
+		for _, why in ipairs(result.questWhys) do
+			line(lines, "Quest reward %s", why)
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+return Explain
