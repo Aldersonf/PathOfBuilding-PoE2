@@ -4,6 +4,9 @@ All notable changes to the Build Wizard. Format: [Keep a Changelog](https://keep
 Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 
 ## [Unreleased]
+- Generate now makes six loadouts: Act 1, Act 2, Act 3, Act 4, Interludes and Endgame, each with the resistance penalty, ascendancy points, support sockets and support gem tiers of that point in the campaign. (#18)
+- No stage reserves more spirit than the character has. (#21)
+- If your main skill needs a higher character level than a stage has, that stage uses a temporary skill with the same weapon and the closest damage type (e.g. Frostbolt before Comet), and the Notes say when to switch. (#20)
 
 ## [0.2.0] - 2026-12-11
 Milestone: **Phase 1 - Vertical slice**

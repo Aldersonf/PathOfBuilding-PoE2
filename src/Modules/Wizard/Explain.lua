@@ -18,7 +18,15 @@ function Explain.Notes(input, results)
 	line(lines, "")
 	line(lines, "Start here:")
 	line(lines, "  1) In the loadout dropdown at the top of the window, choose \"%s\".", results[1].title)
-	line(lines, "  2) Use %s as your main skill from the start.", input.skill)
+	if results[1].tempSkill then
+		local switch
+		for _, result in ipairs(results) do
+			switch = switch or (not result.tempSkill and result)
+		end
+		line(lines, "  2) Start with %s. Switch to %s in the \"%s\" loadout, once your character level is high enough to use it.", results[1].tempSkill, input.skill, switch.title)
+	else
+		line(lines, "  2) Use %s as your main skill from the start.", input.skill)
+	end
 	line(lines, "  3) Spend passive points on the nodes listed under \"Passive tree\" (open the Tree tab to see where they are).")
 	line(lines, "  4) Equip gear with the stats listed under \"Gear\" when you find or buy it, then move on to the next loadout.")
 	line(lines, "")
@@ -30,7 +38,8 @@ function Explain.Notes(input, results)
 		line(lines, "")
 		line(lines, "== %s ==", result.title)
 		line(lines, "Aim to look like this by level %d.", result.level)
-		line(lines, "Life %d, Energy Shield %d, %s damage per second %.0f.", stats.life, stats.energyShield, input.skill, stats.dps)
+		local skill = result.tempSkill or input.skill
+		line(lines, "Life %d, Energy Shield %d, %s damage per second %.0f.", stats.life, stats.energyShield, skill, stats.dps)
 		line(lines, "Resistances: fire %d%% / %d%%, cold %d%% / %d%%, lightning %d%% / %d%% (current / maximum), chaos %d%%.",
 			stats.resist.Fire, stats.resCap.Fire, stats.resist.Cold, stats.resCap.Cold, stats.resist.Lightning, stats.resCap.Lightning, stats.resist.Chaos)
 		local short = { }
@@ -50,7 +59,7 @@ function Explain.Notes(input, results)
 		line(lines, "")
 		line(lines, "Skill: %s", result.skillWhy)
 		for _, why in ipairs(result.supportWhys) do
-			line(lines, "Support gem: %s. Put it in %s's sockets.", why, input.skill)
+			line(lines, "Support gem: %s. Put it in %s's sockets.", why, skill)
 		end
 		line(lines, "")
 		line(lines, "Passive tree: %d of %d points used.", result.pointsUsed, result.budget)
