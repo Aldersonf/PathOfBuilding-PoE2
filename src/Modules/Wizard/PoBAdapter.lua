@@ -268,6 +268,8 @@ function Adapter.Stats(output)
 			Lightning = (output.LightningResist or 0) + (output.MissingLightningResist or 0),
 		},
 		attributeShort = { Str = short("Str"), Dex = short("Dex"), Int = short("Int") },
+		-- spirit reserved beyond the character's spirit (CalcDefence.lua: Unreserved = max - reserved)
+		spiritShort = math.max(0, -(output.SpiritUnreserved or 0)),
 	}
 end
 

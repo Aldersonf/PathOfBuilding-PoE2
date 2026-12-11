@@ -100,6 +100,12 @@ describe("Wizard generation (Sorceress / Stormweaver / Spark)", function()
 		end
 	end)
 
+	it("stays within the spirit budget at every stage", function()
+		for _, result in ipairs(plan.stages) do
+			assert.are.equal(0, result.stats.spiritShort, result.title)
+		end
+	end)
+
 	it("refuses to generate twice into the same build", function()
 		local ok, err = pcall(Planner.Generate, build, input)
 		assert.is_false(ok)
