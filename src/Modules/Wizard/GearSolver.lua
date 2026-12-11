@@ -114,48 +114,67 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
 		end
 	end
 
-	-- 2. constraints first: resistances and attributes
-	local constraintTags = { resistance = true, attribute = true }
-	while true do
-		local evaluate, current = Adapter.Evaluator(build)
-		local deficit = Score.Deficit(current)
-		if deficit == 0 then
-			break
+	-- 2. needs before score: first what the stage requires (attributes always, resistances where resCapRequired), then on
+	-- campaign stages as much resistance as the remaining room allows
+	local function shortfalls(stats, withAttributes, withRes)
+		local list = { }
+		for element, missing in pairs(withRes and stats.missingRes or { }) do
+			list[element:lower() .. " resistance"] = missing
 		end
-		local best
-		for _, slot in ipairs(Solver.gear.slots) do
-			local plan = plans[slot]
-			for _, option in ipairs(plan and plan.options or { }) do
-				if fits(plan, option) and hasTag(option, constraintTags) then
-					local stats = evaluate({ slot = slot, item = textOf(build, plan, option) })
-					local reduced = deficit - Score.Deficit(stats)
-					-- ties go to the option that leaves the worst element least short, so resistance is spread evenly
-					local worst = 0
-					for _, missing in pairs(stats.missingRes) do
-						worst = math.max(worst, missing)
-					end
-					if reduced > 0 and (not best or reduced > best.reduced or (reduced == best.reduced and worst < best.worst)) then
-						best = { slot = slot, option = option, reduced = reduced, worst = worst }
+		for attribute, short in pairs(withAttributes and stats.attributeShort or { }) do
+			list[attribute] = short
+		end
+		return list
+	end
+	local function total(list)
+		local sum, squares = 0, 0
+		for _, value in pairs(list) do
+			sum, squares = sum + value, squares + value * value
+		end
+		return sum, squares
+	end
+	local function meet(withAttributes, withRes, required)
+		local tags = { resistance = withRes or nil, attribute = withAttributes or nil }
+		while true do
+			local evaluate, current = Adapter.Evaluator(build)
+			local deficit = total(shortfalls(current, withAttributes, withRes))
+			if deficit == 0 then
+				return
+			end
+			local best
+			for _, slot in ipairs(Solver.gear.slots) do
+				local plan = plans[slot]
+				for _, option in ipairs(plan and plan.options or { }) do
+					if fits(plan, option) and hasTag(option, tags) then
+						local left, squares = total(shortfalls(evaluate({ slot = slot, item = textOf(build, plan, option) }), withAttributes, withRes))
+						local reduced = deficit - left
+						-- ties go to the biggest gap (least sum of squares left), so resistance is spread evenly
+						if reduced > 0 and (not best or reduced > best.reduced or (reduced == best.reduced and squares < best.squares)) then
+							best = { slot = slot, option = option, reduced = reduced, squares = squares }
+						end
 					end
 				end
 			end
+			if not best then
+				if not required then
+					return -- campaign resistance: all the room the gear has is used; Notes show what's left
+				end
+				local missing = { }
+				for name, value in pairs(shortfalls(current, withAttributes, withRes)) do
+					if value > 0 then
+						table.insert(missing, string.format("%s %d short", name, value))
+					end
+				end
+				table.sort(missing)
+				error("the gear can't reach the requirements at level " .. charLevel .. ": " .. table.concat(missing, ", "), 0)
+			end
+			add(build, best.slot, plans[best.slot], best.option, best.option.text
+				.. (hasTag(best.option, { resistance = true }) and " (for resistance)" or " (needed to meet item and gem requirements)"))
 		end
-		if not best then
-			local missing = { }
-			for element, value in pairs(current.missingRes) do
-				if value > 0 and resCapRequired then table.insert(missing, string.format("%s resistance %d%% short", element, value)) end
-			end
-			for attribute, value in pairs(current.attributeShort) do
-				if value > 0 then table.insert(missing, string.format("%s %d short", attribute, value)) end
-			end
-			table.sort(missing)
-			if #missing == 0 then
-				break -- campaign stage: resistance got all the room the gear has; Notes show what's left
-			end
-			error("Couldn't meet the gear requirements at level " .. charLevel .. ": " .. table.concat(missing, ", "))
-		end
-		add(build, best.slot, plans[best.slot], best.option, best.option.text
-			.. (hasTag(best.option, { resistance = true }) and " (for resistance)" or " (for attribute requirements)"))
+	end
+	meet(true, resCapRequired, true)
+	if not resCapRequired then
+		meet(false, true, false)
 	end
 
 	-- 3. fill the remaining affix room by score
@@ -167,8 +186,7 @@ function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
 			if not best then
 				break
 			end
-			add(build, slot, plan, best.option, string.format("%s (%+.0f%% damage, %+.0f%% effective health)", best.option.text,
-				Score.Percent(best.stats.dps, current.dps), Score.Percent(best.stats.ehp, current.ehp)))
+			add(build, slot, plan, best.option, best.option.text .. " " .. Score.Effect(best.stats, current))
 		end
 	end
 	return plans
