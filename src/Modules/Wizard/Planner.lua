@@ -42,7 +42,7 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 	ConfigPlanner.SetCampaign(build, stage)
 
 	local group
-	group, result.skillWhy = GemPlanner.AddMainSkill(build, input.skill, level)
+	group, result.skillWhy, result.tempSkill = GemPlanner.AddMainSkill(build, input.skill, level)
 	result.supportWhys, result.supports = GemPlanner.AddSupports(build, group, stage.supportSockets, Planner.MaxSupportTier(stage), style)
 
 	result.budget = Adapter.PassivePointBudget(build, level, stage.areaLevel)

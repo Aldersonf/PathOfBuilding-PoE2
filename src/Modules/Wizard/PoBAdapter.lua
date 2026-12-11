@@ -153,14 +153,16 @@ function Adapter.ClassList(build)
 	return list
 end
 
--- Every obtainable active skill gem: { { gemId, name, tier, weapon }, ... } sorted by name.
+-- Every obtainable active skill gem: { { weapon, and the Adapter.SkillInfo fields }, ... } sorted by name.
 -- Tier 0 entries are skills granted by weapons/items/ascendancies, not gems (PoB's gem tooltip also hides tier 0).
 function Adapter.SkillGemList(build)
 	local list, seen = { }, { }
 	for gemId, gem in pairs(build.data.gems) do
 		if gem.tags and gem.tags.grants_active_skill and not gem.tags.support and (gem.Tier or 0) > 0 and not seen[gem.name] then
 			seen[gem.name] = true
-			table.insert(list, { gemId = gemId, name = gem.name, tier = gem.Tier, weapon = gem.weaponRequirements })
+			local info = Adapter.SkillInfo(build, gemId)
+			info.weapon = gem.weaponRequirements
+			table.insert(list, info)
 		end
 	end
 	table.sort(list, function(a, b) return a.name < b.name end)
@@ -453,24 +455,15 @@ local function skillInfo(gemId, gem)
 			types[name] = true
 		end
 	end
-	return { gemId = gemId, name = gem.name, tier = gem.Tier or 0, weaponTypes = gem.grantedEffect.weaponTypes, types = types }
+	-- A tier T skill is cut from an uncut gem of level >= T, so its gem level starts at T (poe2db, poe2-mechanics-expert on
+	-- #20); the character level it needs is that gem level's levelRequirement in PoB's skill data. PoB itself ignores Tier.
+	local tierLevel = gem.grantedEffect.levels[gem.Tier or 0]
+	local unlockLevel = math.max(1, tierLevel and tierLevel.levelRequirement or 0)
+	return { gemId = gemId, name = gem.name, tier = gem.Tier or 0, unlockLevel = unlockLevel, weaponTypes = gem.grantedEffect.weaponTypes, types = types }
 end
 
 function Adapter.SkillInfo(build, gemId)
 	return skillInfo(gemId, assert(build.data.gems[gemId], "unknown gem id: " .. tostring(gemId)))
-end
-
--- Every obtainable active skill gem (tier > 0, as for supports), sorted by name.
-function Adapter.SkillGemList(build)
-	local list, seen = { }, { }
-	for gemId, gem in pairs(build.data.gems) do
-		if gem.tags and not gem.tags.support and (gem.Tier or 0) > 0 and gem.grantedEffect and not seen[gem.name] then
-			seen[gem.name] = true
-			table.insert(list, skillInfo(gemId, gem))
-		end
-	end
-	table.sort(list, function(a, b) return a.name < b.name end)
-	return list
 end
 
 -- Replaces the group's first gem (its skill), shaped as AddGemToGroup makes gems. Returns the gem entry it replaced.

@@ -31,13 +31,15 @@ describe("Wizard temp-skill picker", function()
 	end)
 
 	for _, case in ipairs({ { main = "Comet" }, { main = "Ball Lightning" }, { main = "Tornado Shot" } }) do
-		it("picks a usable, same-weapon, damaging temp skill for " .. case.main, function()
+		it("puts a usable, same-weapon temp skill in the main slot for " .. case.main .. " at level 17", function()
 			Adapter.SetCharacterLevel(build, 17)
-			local group = GemPlanner.AddMainSkill(build, case.main, 17)
-			local pick = GemPlanner.PickTempSkill(build, group, case.main, 1, 17)
-			assert.is_table(pick)
-			assert.is_true(pick.tier <= 1)
+			local _, _, tempName = GemPlanner.AddMainSkill(build, case.main, 17)
+			assert.is_string(tempName)
+			local pick = Adapter.SkillInfo(build, Adapter.FindGem(build, tempName))
+			assert.is_true(pick.unlockLevel <= 17)
+			assert.are.equal(tempName, build.skillsTab.socketGroupList[1].gemList[1].nameSpec)
 			local main = Adapter.SkillInfo(build, Adapter.FindGem(build, case.main))
+			assert.is_true(main.unlockLevel > 17, case.main .. " should need a temp skill at 17")
 			if main.weaponTypes then
 				local shares = false
 				for name in pairs(main.weaponTypes) do shares = shares or (pick.weaponTypes or { })[name] == true end
@@ -47,4 +49,11 @@ describe("Wizard temp-skill picker", function()
 			end
 		end)
 	end
+
+	it("keeps the main skill once the character can use it", function()
+		local _, _, tempName = GemPlanner.AddMainSkill(build, "Spark", 1)
+		assert.is_nil(tempName)
+		local _, _, cometTemp = GemPlanner.AddMainSkill(build, "Comet", Adapter.SkillInfo(build, Adapter.FindGem(build, "Comet")).unlockLevel)
+		assert.is_nil(cometTemp)
+	end)
 end)
