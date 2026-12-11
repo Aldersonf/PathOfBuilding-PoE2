@@ -35,7 +35,8 @@ function Score.Gain(stats, current, style)
 	return Solver.score.damage * relative(stats.dps, current.dps) + Solver.score.defence * relative(stats[defence], current[defence])
 end
 
--- The hard constraints the gear must meet (CLAUDE.md rule 4): resistance below the cap and attributes below requirements.
+-- The hard constraints the gear must meet (CLAUDE.md rule 4): resistance below the cap, attributes below requirements
+-- and spirit reserved beyond the character's spirit.
 function Score.Deficit(stats)
 	local total = 0
 	for _, missing in pairs(stats.missingRes) do
@@ -44,7 +45,7 @@ function Score.Deficit(stats)
 	for _, short in pairs(stats.attributeShort) do
 		total = total + short
 	end
-	return total
+	return total + stats.spiritShort
 end
 
 return Score

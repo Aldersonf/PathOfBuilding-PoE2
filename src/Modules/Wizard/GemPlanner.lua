@@ -28,7 +28,8 @@ function GemPlanner.AddSupports(build, group, sockets, maxTier, style)
 			if not clash and support.tier <= maxTier then
 				local stats = Adapter.TryGem(build, evaluate, group, support.gemId, 1)
 				local gain = Score.Gain(stats, current, style)
-				if gain > 0 and (not best or gain > best.gain) then
+				-- spirit budget (CLAUDE.md rule 4): a support that reserves more spirit than the character has is never socketed
+				if gain > 0 and stats.spiritShort <= current.spiritShort and (not best or gain > best.gain) then
 					best = { support = support, gain = gain, stats = stats }
 				end
 			end
