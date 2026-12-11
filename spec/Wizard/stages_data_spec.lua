@@ -22,11 +22,10 @@ describe("Wizard stage data", function()
 
 	it("campaign stage area levels match the highest quest area level of that act in PoB's data", function()
 		for _, stage in ipairs(Stages.stages) do
-			local act = stage.name:match("^Act (%d+)$")
-			if act then
+			if stage.questAct then
 				local highest = 0
 				for _, quest in ipairs(data.questRewards) do
-					if quest.Act == tonumber(act) then
+					if quest.Act == stage.questAct then
 						highest = math.max(highest, quest.AreaLevel)
 					end
 				end
