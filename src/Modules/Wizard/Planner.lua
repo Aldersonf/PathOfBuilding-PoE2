@@ -16,6 +16,17 @@ function Planner.StageLevel(stage)
 	return stage.charLevel or (stage.areaLevel + Stages.overLevel)
 end
 
+-- Highest support gem tier available once the stage's area level is reached (Stages.supportTiers).
+function Planner.MaxSupportTier(stage)
+	local tier = 0
+	for _, step in ipairs(Stages.supportTiers) do
+		if stage.areaLevel >= step.areaLevel then
+			tier = math.max(tier, step.tier)
+		end
+	end
+	return tier
+end
+
 function Planner.StageTitle(index, stage)
 	return string.format("%02d %s (level %d)", index, stage.name, Planner.StageLevel(stage))
 end
@@ -32,7 +43,7 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 
 	local group
 	group, result.skillWhy = GemPlanner.AddMainSkill(build, input.skill, level)
-	result.supportWhys = GemPlanner.AddSupports(build, group, stage.supportSockets, style)
+	result.supportWhys, result.supports = GemPlanner.AddSupports(build, group, stage.supportSockets, Planner.MaxSupportTier(stage), style)
 
 	result.budget = Adapter.PassivePointBudget(build, level, stage.areaLevel)
 	result.treePicks = TreePather.Solve(build, result.budget, false, allowed, style)
