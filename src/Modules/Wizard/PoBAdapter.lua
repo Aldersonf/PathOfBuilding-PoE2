@@ -346,6 +346,12 @@ function Adapter.SetConfig(build, var, value)
 	build.buildFlag = true
 end
 
+-- Current value of an option on the active config set.
+function Adapter.GetConfig(build, var)
+	local configTab = build.configTab
+	return configTab.configSets[configTab.activeConfigSetId].input[var]
+end
+
 -- Picks the entry of PoB's "Elemental Resistance penalty" option whose label names actName ("Act 1 (0%)", "Endgame (-60%)").
 function Adapter.SetResistancePenalty(build, actName)
 	for _, entry in ipairs(build.configTab.varControls.resistancePenalty.list) do
