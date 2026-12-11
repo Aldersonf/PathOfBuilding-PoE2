@@ -4,6 +4,16 @@ All notable changes to the Build Wizard. Format: [Keep a Changelog](https://keep
 Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-11
+Milestone: **Phase 1 - Vertical slice**
+
+### Added
+- P1: Act 1 stage as subset of endgame tree (+ temp skill if needed) (#11)
+- P1: Crude endgame solve for the slice (tree, supports, gear + res, config) (#10)
+- P1: Wizard tab - pickers (all skills, labelled), league, Generate, persistence (#9)
+
+### Notes
 - New **Wizard** tab (button next to Compare): pick class, ascendancy, main skill (every skill gem, with its tier and weapon) and trade league (fetched from the trade site, newest first). Choices are saved with the build.
 - **Generate** builds Sorceress / Stormweaver with Spark: an Act 1 setup and an Endgame setup (loadouts), each with its own passive tree, gems, gear and quest rewards.
 - The Notes tab starts with what to do first and explains every choice in plain English.
