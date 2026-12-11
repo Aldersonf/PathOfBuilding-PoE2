@@ -28,6 +28,9 @@ Read `docs/PRODUCT_BRIEF.md` for the full product spec. This file covers how to 
 4. **Hard constraints come before optimisation.** Each stage must meet, in this order:
    attribute/level requirements → elemental res capped (after that stage's penalty) → minimum life/ES
    → spirit budget not exceeded → *then* maximise damage. A build that out-damages but misses res is a failure.
+   **Approved change (user, 2026-12-11, #10):** the res cap is a hard constraint for **endgame** stages only. Campaign stages
+   put resistance first on their gear as far as that stage's gear allows, and Notes show the real numbers with a warning
+   when under the cap (players normally cap in early maps). Attribute requirements stay hard at every stage.
 5. **Plan backwards, build forwards.** Solve endgame first; leveling trees are subsets of it. **One main skill for the whole build**, plus
    utility skills only where PoB shows a gain. If it isn't available at level 1, use a **temp skill** with the same
    weapon type and, where possible, the same damage type and tags, so the tree and gear carry over (see `leveling-plan` skill).
@@ -36,6 +39,9 @@ Read `docs/PRODUCT_BRIEF.md` for the full product spec. This file covers how to 
 7. **No assumptions, anywhere.** If something isn't proven by PoB's data, PoB's calc output, or a sourced entry in
    `src/Data/Wizard`, the wizard doesn't use it. **Every** Configuration tab option stays at PoB's default unless something in that stage's loadout provably provides it, with a recorded source
    (see `config-planning`). Unknown game facts become `needs-player` issues, not guesses. Understating is acceptable; overstating is a bug.
+   **The one approved exception (user, 2026-12-10, #10):** the campaign quest-reward options (PoB ticks them all by default) are set
+   per stage from that stage's campaign progress: rewards not yet reached are unticked, and optional reward choices are picked for the
+   build by PoB score. **Any other exception to these rules needs the user's explicit approval first. Ask; don't assume.**
 8. **Survive updates.** Only `src/Modules/Wizard/PoBAdapter.lua` may call PoB internals; everything else goes through it.
    Never copy PoB data, read it at runtime. If the adapter self-test fails, the tab disables itself with a message, and PoB must
    keep working. See `upstream-compatibility`.

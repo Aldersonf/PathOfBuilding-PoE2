@@ -1,0 +1,87 @@
+-- Build Wizard: the Notes page. Plain English for a new player; every choice says why (CLAUDE.md rule 6).
+local Version = LoadModule("Modules/Wizard/Version")
+local Solver = LoadModule("Data/Wizard/Solver")
+local Score = LoadModule("Modules/Wizard/Score")
+
+local Explain = { }
+
+local function line(lines, text, ...)
+	table.insert(lines, select("#", ...) > 0 and string.format(text, ...) or text)
+end
+
+-- Slot names as a player reads them; PoB's own names stay in the loadout.
+local SLOT_NAMES = { ["Weapon 1"] = "Main hand", ["Weapon 2"] = "Off hand" }
+
+function Explain.Notes(input, results)
+	local lines = { }
+	line(lines, "Build Wizard %s: %s (%s), main skill %s, trade league %s.", Version.version, input.class, input.ascendancy, input.skill, input.league or "not chosen")
+	line(lines, "")
+	line(lines, "Start here:")
+	line(lines, "  1) In the loadout dropdown at the top of the window, choose \"%s\".", results[1].title)
+	line(lines, "  2) Use %s as your main skill from the start.", input.skill)
+	line(lines, "  3) Spend passive points on the nodes listed under \"Passive tree\" (open the Tree tab to see where they are).")
+	line(lines, "  4) Equip gear with the stats listed under \"Gear\" when you find or buy it, then move on to the next loadout.")
+	line(lines, "")
+	line(lines, "\"Effective health\" is how much damage you can take before dying, as PoB calculates it.")
+	line(lines, "Gear below is a shopping list, not exact items: look for items with these stats. Numbers in brackets like (11-15)")
+	line(lines, "show the possible range; the wizard planned for the lowest number, so anything in that range works.")
+	for _, result in ipairs(results) do
+		local stats = result.stats
+		line(lines, "")
+		line(lines, "== %s ==", result.title)
+		line(lines, "Aim to look like this by level %d.", result.level)
+		line(lines, "Life %d, Energy Shield %d, %s damage per second %.0f.", stats.life, stats.energyShield, input.skill, stats.dps)
+		line(lines, "Resistances: fire %d%% / %d%%, cold %d%% / %d%%, lightning %d%% / %d%% (current / maximum), chaos %d%%.",
+			stats.resist.Fire, stats.resCap.Fire, stats.resist.Cold, stats.resCap.Cold, stats.resist.Lightning, stats.resCap.Lightning, stats.resist.Chaos)
+		local short = { }
+		for _, element in ipairs({ "Fire", "Cold", "Lightning" }) do
+			if stats.missingRes[element] > 0 then
+				table.insert(short, element:lower())
+			end
+		end
+		if #short > 0 then
+			line(lines, "Your %s resistance is below the maximum. That's normal during the campaign: raise it as you find better gear,", (table.concat(short, ", "):gsub(", ([%a]+)$", " and %1")))
+			line(lines, "and get all three to the maximum once you reach endgame maps.")
+		end
+		for _, other in ipairs(result.alternatives or { }) do
+			line(lines, "Defence: built around %s. PoB also tried %s: that version had %+.0f%% damage and %+.0f%% effective health, so it wasn't kept.",
+				result.style.name, other.style.name, Score.Percent(other.stats.dps, stats.dps), Score.Percent(other.stats.ehp, stats.ehp))
+		end
+		line(lines, "")
+		line(lines, "Skill: %s", result.skillWhy)
+		for _, why in ipairs(result.supportWhys) do
+			line(lines, "Support gem: %s. Put it in %s's sockets.", why, input.skill)
+		end
+		line(lines, "")
+		line(lines, "Passive tree: %d of %d points used.", result.pointsUsed, result.budget)
+		if result.pointsUsed < result.budget then
+			line(lines, "The rest showed no gain in PoB, so they are left for you to spend.")
+		end
+		for _, pick in ipairs(result.treePicks) do
+			line(lines, "  %s %s", pick.name, pick.effect)
+		end
+		for _, pick in ipairs(result.ascendancyPicks) do
+			line(lines, "  Ascendancy: %s %s", pick.name, pick.effect)
+		end
+		line(lines, "")
+		line(lines, "Gear: %s you can use at level %d:", result.stage.itemRarity == "MAGIC" and "magic (blue) items" or "rare (yellow) items", result.level)
+		for _, slot in ipairs(Solver.gear.slots) do
+			local plan = result.gear[slot]
+			if plan then
+				line(lines, "  %s: %s", SLOT_NAMES[slot] or slot, plan.baseName)
+				for _, why in ipairs(plan.why) do
+					line(lines, "    %s", why)
+				end
+			end
+		end
+		if #result.questWhys > 0 then
+			line(lines, "")
+		end
+		for _, why in ipairs(result.questWhys) do
+			line(lines, "%s", why)
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+return Explain

@@ -6,26 +6,27 @@ description: Defines the stages (Act 1 to endgame) that become PoB loadouts, the
 # Leveling plan
 
 ## Stages = loadouts
-Stages are data (`src/Data/Wizard/Stages.lua`). Each stage specifies:
+Stages are data (`src/Data/Wizard/Stages.lua`). **Only the wizard's own choices are stored, each with a source.**
+Campaign-timed game facts come from PoB's data, so PoB data updates (e.g. PoE2 1.0: no Interludes, Acts 5-6) flow in
+(decided on #10, 2026-12-10):
 ```lua
 {
-  id = "act2", title = "02 Act 2", patch = "0.5.x", source = "...",
-  charLevel = 22, passivePoints = 23,   -- include quest points expected by then
-  ascendancyPoints = 2,                 -- after first trial, else 0
-  maxGemTier = 8, supportSlots = 3,     -- what the player can realistically have
-  itemLevel = 25,                       -- max item level used for mod tiers; trade: also capped by charLevel requirement
-  uniquesAllowed = "starter",
-  resPenalty = 0,  resBonus = 0,        -- elemental, applied to all three
-  spirit = 30,                          -- expected from quests by this point
-  configPreset = "campaign_boss",       -- must name a PoB preset; see config-planning
-  defenceFloor = nil,                   -- user decision; nil = not enforced (validator WARNs)
+  id = "act1", name = "Act 1",
+  areaLevel = 15,          -- highest area level of the act (sourced). Quest rewards reached = PoB QuestRewards with AreaLevel <= this
+  charLevel = nil,         -- campaign stages: areaLevel + overLevel (top-level field, user decision: 2). Set explicitly for endgame (90)
+  penaltyAct = "Act 1",    -- names the entry of PoB's Config option resistancePenalty ("Act 1 (0%)" ... "Endgame (-60%)")
+  ascendancyPoints = 0,    -- sourced (trials)
+  supportSockets = 2,      -- user decision: 2 at Act 1, 5 at endgame (bought Perfect Jeweller's Orb)
 }
 ```
-Suggested stage list (tune in data, not code): Act 1, Act 2, Act 3, Act 4, Interludes, Early maps,
-Mid maps, Endgame. Use real current thresholds. The `data-curator` agent maintains them after each patch.
+**Not stored, read from PoB:** resistance penalty and max res, quest resistances, spirit and life (Config quest-reward options,
+which the wizard sets per stage: the one approved rule-7 exception), passive points (level − 1 + `questPoints` of reached
+quests, as `Build.lua` counts them), gem level limits (skill data `levelRequirement`).
+Optional quest rewards (lists in Config, e.g. Act 4 tests) are chosen for the build by PoB score, each with a "why".
+Stage list: one stage per act from PoB's act data, plus maps and endgame. Never hard-code an act list.
 
 ## Continuity rules
-- The tree at stage *n+1* is a superset of stage *n*. Allow at most `maxRespecPoints` (data, default 4)
+- The tree at stage *n+1* is a superset of stage *n*. Allow at most `maxRespecPoints` (data; a design choice still to be decided with the user, not set yet)
   refunded per stage, and only for leveling-only nodes. List them in Notes ("Refund these 3 nodes at level 40").
 - Gear can change freely, but a weapon *type* change is only allowed at the temp→main skill swap.
 - The main skill group stays the "main" socket group in every loadout, so the PoB sidebar always shows the right DPS.

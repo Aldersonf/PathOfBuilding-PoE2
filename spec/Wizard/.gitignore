@@ -1,1 +1,3 @@
 out/
+# reference builds stay local until we decide whether other players' builds belong in the repo
+reference/

@@ -1,18 +1,60 @@
--- Build Wizard stage table. EVERY numeric value here is patch-sensitive.
--- The data-curator agent must verify each row against current patch notes before use.
--- Values below are PLACEHOLDERS showing the format, not verified numbers.
+-- Build Wizard stages. Only the wizard's own choices live here, each with its source.
+-- Campaign-timed game facts are NOT stored: they come from PoB's data, so a PoB data update (e.g. PoE2 1.0) flows in.
+--   * quest rewards reached: every PoB quest reward (Data/QuestRewards.lua) with AreaLevel <= the stage's areaLevel
+--   * resistance penalty: PoB Config option resistancePenalty (Modules/ConfigOptions.lua), entry named by penaltyAct
+--   * passive points, gem level limits, max resistance: PoB's own calculations
+-- Checked 2026-12-10 by poe2-mechanics-expert (findings on issue #10) against PoE2 0.5.x / PoB 0.24.0.
 return {
-  meta = { patch = "0.5.x", verified = false, source = "TODO: official patch notes + poe2wiki Resistance page" },
-  resCap = 75,
-  maxRespecPoints = 4,
-  resBuffer = 10,          -- extra over-cap on the final stage only (PLACEHOLDER: needs decision/source)
-  -- Defence floors are a USER DECISION (issue "Decide defence floors"). nil = not decided: the validator reports
-  -- "floor not set" as a WARN and no floor is enforced. Never fill these in without the user's sign-off.
-  hardcoreFloors = nil,
-  stages = {
-    { id="act1",    title="01 Act 1",      charLevel=12, passivePoints=12, ascendancyPoints=0, maxGemTier=3,  supportSlots=2, itemLevel=12, resPenalty=0,   resBonus=0,  spirit=0,  configPreset="campaign", defenceFloor=nil },
-    { id="act2",    title="02 Act 2",      charLevel=22, passivePoints=23, ascendancyPoints=0, maxGemTier=6,  supportSlots=3, itemLevel=25, resPenalty=-10, resBonus=0,  spirit=30, configPreset="campaign", defenceFloor=nil },
-    -- act3, act4, interludes, early_maps, mid_maps, endgame: fill from verified sources
-    { id="endgame", title="08 Endgame",    charLevel=90, passivePoints=0,  ascendancyPoints=8, maxGemTier=20, supportSlots=5, itemLevel=82, resPenalty=-60, resBonus=20, spirit=0,  configPreset="pinnacle", defenceFloor=nil, jewelsFrom=true },
-  },
+	patch = "0.5.x",
+	-- source: user decision on #10 (2026-12-10): plan each campaign stage 2 levels above the act's highest area level
+	overLevel = 2,
+	-- Highest support gem tier a player can have, by the highest area level reached (PoB gives support gems no level
+	-- requirement, so this is the only limit). source: user on #10 (2026-12-11), from play: Act 1 (1-15) tier 1,
+	-- Act 2 (16-31) tier 2, Act 3 tier 3 from area level 33 and tier 4 at 45, Act 4 (46-53) tier 4, Interludes tier 5 from 55.
+	supportTiers = {
+		{ areaLevel = 1, tier = 1 },
+		{ areaLevel = 16, tier = 2 },
+		{ areaLevel = 33, tier = 3 },
+		{ areaLevel = 45, tier = 4 },
+		{ areaLevel = 55, tier = 5 },
+	},
+	-- Defence floors are a user decision (#13). nil = not decided: the validator warns and no floor is enforced.
+	defenceFloors = nil,
+	stages = {
+		{
+			id = "act1",
+			name = "Act 1",
+			-- source: Act 1 area levels 1-15 (metabot.gg, verified for 0.5.5f, via the user on #10); matches the highest
+			-- Act 1 quest area level in PoB's QuestRewards.lua (Ogham Manor, 15)
+			areaLevel = 15,
+			-- source: PoB resistancePenalty entry "Act 1 (0%)"; third-party 0.5.5 table agrees (metaroad.gg defences guide)
+			penaltyAct = "Act 1",
+			-- source: maxroll.gg / game8 trials guides: the first Trial of Ascendancy is in Act 2
+			ascendancyPoints = 0,
+			-- source: user decision on #10: a new skill gem's 2 support sockets, no Jeweller's Orb yet
+			supportSockets = 2,
+			-- source: user decision on #10 (2026-12-11): Act 1 gear is mostly magic items, upgraded often
+			itemRarity = "MAGIC",
+			-- source: user decision on #10 (2026-12-11): players normally cap resistances in early maps, not the campaign
+			resCapRequired = false,
+		},
+		{
+			id = "endgame",
+			name = "Endgame",
+			-- design choice: level 90 is where gem level 20 becomes usable (PoB skill data levelRequirement, e.g. Data/Skills/act_int.lua)
+			charLevel = 90,
+			-- whole campaign done: every quest reward reached
+			areaLevel = math.huge,
+			-- source: PoB resistancePenalty entry "Endgame (-60%)" (its default); maxroll and metaroad agree on -60
+			penaltyAct = "Endgame",
+			-- source: PoB Build.lua ascMax = 8 (4 trials x 2 points)
+			ascendancyPoints = 8,
+			-- source: user decision on #10: a bought Perfect Jeweller's Orb (sets support sockets to 5, the maximum)
+			supportSockets = 5,
+			-- source: user decision on #10 (2026-12-11): rares from the endgame on
+			itemRarity = "RARE",
+			-- source: CLAUDE.md rule 4, as changed by the user on #10 (2026-12-11): resistances must be capped at endgame
+			resCapRequired = true,
+		},
+	},
 }
