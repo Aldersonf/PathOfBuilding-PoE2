@@ -53,7 +53,7 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 
 	result.budget = Adapter.PassivePointBudget(build, level, stage.areaLevel)
 	result.treePicks = TreePather.Solve(build, result.budget, false, allowed, style)
-	result.ascendancyPicks = stage.ascendancyPoints > 0 and TreePather.Solve(build, stage.ascendancyPoints, true, nil, style) or { }
+	result.ascendancyPicks = stage.ascendancyPoints > 0 and TreePather.Solve(build, stage.ascendancyPoints, true, allowed, style) or { }
 	TreePather.ChooseAttributes(build, style)
 	result.pointsUsed = Adapter.PassivePointsUsed(build)
 
