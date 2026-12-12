@@ -40,3 +40,10 @@ Status values: todo · in progress · done
 ## Open questions for the user
 <!-- anything Claude needs a human (PoE2 player) judgement on -->
 - Phase 1: reuse or remove the "Default" loadout every new build has?
+
+## Checkpoint 2026-12-12 (resume here)
+- Upstream published "1.0 Export" (#2725) after 0.25.0: gems 971 -> 1248 (the missing gems and supports). Our work is rebased onto upstream/dev on LOCAL+pushed scratch branches `try-export` (build-wizard rebased) and `try-export-p2` (phase-2-gems rebased). NOT yet force-pushed onto `build-wizard` / `phase-2-gems`. Backups: `backup/build-wizard-pre-export`, `backup/phase-2-pre-export`.
+- Fixed on try-export-p2: earlier-stage ascendancy picks now limited to the endgame tree (Planner.lua). generate_spec subset test passes.
+- Open: generate_spec 'Act 2 (level 32)' gets PoB auto level 31 on the new tree (a passive point unspent or counted differently). Diagnostic spec saved at $TEMP/dbg_spec.lua; it prints budget/used/level per stage to spec/Wizard/out/dbg.txt.
+- Next: 1) fix the Act 2 level mismatch, 2) run full suite, 3) ask the user to approve the force-push of build-wizard and phase-2-gems, 4) re-run the 16-pair matrix on the new gems, 5) check new gems/supports show in the Wizard tab (coming-soon labels), 6) then #16.
+- Waiting on the user: #13, #14, #24, #49, #50, #53.
