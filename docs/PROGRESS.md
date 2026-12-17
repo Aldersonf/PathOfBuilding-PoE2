@@ -38,7 +38,7 @@ Status values: todo · in progress · done
 - 2026-12-11 - Main skill usable from the character level of gem level = its Tier (PoB data); temp skill before that - trade: any uncut gem can be bought (#20)
 
 - 2026-12-17 - Phase 2 branch rebased onto build-wizard after the 0.26.0 merge instead of merged - the two histories were separate copies of the same wizard files, so a merge gave add/add conflicts everywhere - user approved the force-push (#54)
-- 2026-12-17 - Acts 5 and 6 replace the Interludes: 60/65 area level, 4/4 ascendancy points, 4/4 sockets, -40%/-50% res; old Interlude quests (PoB Act 5) ignored for every stage, area-level spec check skipped for the new acts - user decisions (#47, #55)
+- 2026-12-17 - Acts 5 and 6 replace the Interludes: 60/65 area level, 4/4 ascendancy points, 4/4 sockets, -40%/-50% res; PoB's Act 5 and Act 6 quests ignored for every stage except two Act 5 rewards kept at their 1.0 levels (Cisterns 5% life at 55, Blighted Crypt +40 Spirit at 58, from the user's list), area-level spec check skipped for the new acts - user decisions (#47, #55)
 
 ## Open questions for the user
 <!-- anything Claude needs a human (PoE2 player) judgement on -->

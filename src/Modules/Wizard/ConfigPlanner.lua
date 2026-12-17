@@ -10,7 +10,7 @@ local ConfigPlanner = { }
 
 -- Sets the campaign progress of a stage. Reward choices start at "None" until ChooseQuestRewards picks them.
 function ConfigPlanner.SetCampaign(build, stage)
-	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
+	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.questRules)) do
 		if quest.choices then
 			Adapter.SetConfig(build, quest.var, "None")
 		else
@@ -25,7 +25,7 @@ end
 -- Returns "why" lines.
 function ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	local whys = { }
-	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
+	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.questRules)) do
 		if quest.choices and quest.areaLevel <= stage.areaLevel then
 			local _, start = Adapter.Evaluator(build)
 			local best, bestStats
@@ -59,7 +59,7 @@ end
 -- modifiers, so no tree, gem or item source can be proven yet and every other option stays at PoB's default.
 function ConfigPlanner.Evidence(build, stage)
 	local quests = { }
-	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
+	for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.questRules)) do
 		quests[quest.var] = quest
 	end
 	local records, unproven = { }, { }

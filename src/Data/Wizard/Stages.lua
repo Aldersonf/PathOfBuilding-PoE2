@@ -18,10 +18,19 @@ return {
 		{ areaLevel = 45, tier = 4 },
 		{ areaLevel = 55, tier = 5 },
 	},
-	-- PoB quest-reward Act numbers the wizard ignores for every stage. source: user decision on #47 (2026-12-17). PoB 0.26.0 files
-	-- the removed Interludes under Act 5 and has no data for the 1.0 Acts 5 and 6, so crediting those rewards would overstate
-	-- the build (rule 7). Acts 5 and 6 get no quest rewards until PoB models them; revisit on #55.
-	ignoredQuestActs = { 5 },
+	-- Which of PoB's campaign quest rewards the wizard counts. source: user decisions on #47 (2026-12-17). PoB 0.26.0 files the
+	-- removed Interludes under Act 5 and still has an old Act 6 entry (Kingsmarch), and has no data for the 1.0 Acts 5 and 6, so
+	-- crediting those would overstate the build (rule 7). ignoredActs are left out entirely; keep lists the ones whose reward is
+	-- identical in 1.0, at their 1.0 area level. Everything else in Acts 5 and 6 is missing until PoB models it; revisit on #55.
+	questRules = {
+		ignoredActs = { 5, 6 },
+		keep = {
+			-- source: the user's list of permanent campaign rewards (#47): Act 5, The Cisterns, Mysterious Vial: 5% increased maximum Life
+			["Khari Crossing|Molten Shrine"] = { areaLevel = 55 },
+			-- source: the user's list (#47): Act 5, Blighted Crypt, Gemcrust Skull: +40 to Spirit
+			["Kriar Village|Lythara"] = { areaLevel = 58 },
+		},
+	},
 	-- Defence floors are a user decision (#13). nil = not decided: the validator warns and no floor is enforced.
 	defenceFloors = nil,
 	stages = {

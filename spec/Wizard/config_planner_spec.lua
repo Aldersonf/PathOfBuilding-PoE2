@@ -15,7 +15,7 @@ describe("Wizard config planner: quest rewards", function()
 			ConfigPlanner.SetCampaign(build, stage)
 			local whys = ConfigPlanner.ChooseQuestRewards(build, stage)
 			local reachedChoices = 0
-			for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
+			for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.questRules)) do
 				local value = Adapter.GetConfig(build, quest.var)
 				local reached = quest.areaLevel <= stage.areaLevel
 				if quest.choices then
@@ -44,12 +44,18 @@ describe("Wizard config planner: quest rewards", function()
 	end
 end)
 
-describe("Wizard config planner: old Interlude quests (#47)", function()
-	it("are left out of the quest options and the passive point budget", function()
+describe("Wizard config planner: quests outside 1.0 (#47)", function()
+	it("leaves the old Interlude and Act 6 quests out, and keeps the two Act 5 rewards at their 1.0 levels", function()
 		newBuild()
-		for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
-			assert.is_nil(quest.var:find("Interlude"), quest.var)
+		local byLabel = { }
+		for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.questRules)) do
+			byLabel[quest.label] = quest
+			assert.is_nil(quest.var:find("Wolvenhold"), quest.var)
+			assert.is_nil(quest.var:find("Qimah"), quest.var)
 		end
-		assert.is_true(Adapter.PassivePointBudget(build, 67, 65, Stages.ignoredQuestActs) < Adapter.PassivePointBudget(build, 67, 65))
+		assert.are.equal(55, byLabel["Interlude 2: Khari Crossing"].areaLevel)
+		assert.are.equal(58, byLabel["Interlude 3: Kriar Village"].areaLevel)
+		-- no points from the ignored quests: Wolvenhold, Khari Bazaar, Howling Caves (Act 5) and Kingsmarch (Act 6) give 2 each
+		assert.are.equal(Adapter.PassivePointBudget(build, 67, 65) - 8, Adapter.PassivePointBudget(build, 67, 65, Stages.questRules))
 	end)
 end)

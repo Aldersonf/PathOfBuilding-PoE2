@@ -11,7 +11,7 @@ Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 - New ascendancy choice "Pick for me": the wizard builds the endgame with each ascendancy and keeps the one Path of Building rates best. (#15)
 - Each stage's Notes end with "What these numbers assume". (#22)
 - Fixed: attack skills (bows, maces, talismans and so on) got no support gems and a defence-only passive tree, because those were chosen before a weapon was equipped.
-- Acts 5 and 6 get no quest rewards yet (Path of Building doesn't know the 1.0 quests), so those two stages are slightly understated. (#47, #55)
+- Act 5 now counts the two 1.0 quest rewards PoB can model (5% increased maximum life from the Cisterns, +40 Spirit from Blighted Crypt). The other Act 5 and Act 6 rewards (weapon-set passive points) are left out until Path of Building knows the 1.0 quests, so those stages are slightly understated. (#47, #55)
 - Fixed: Runeforged item bases could still be suggested, although gear uses normal bases only.
 - Fixed: the weapon type no longer changes between stages (for example two-hand mace in Act 1, one-hand mace in Act 3). Every stage now uses the weapon type of the endgame build. (#52)
 

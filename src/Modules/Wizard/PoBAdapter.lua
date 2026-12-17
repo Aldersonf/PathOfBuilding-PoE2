@@ -330,16 +330,26 @@ function Adapter.UseAutoLevel(build)
 	build.buildFlag = true
 end
 
--- Passive points at this level once every quest up to areaLevel is done: level - 1 plus quest points, as Build.lua's acts table counts them.
--- ignoredActs: { act number, ... } of quests to leave out (Stages.ignoredQuestActs).
-function Adapter.PassivePointBudget(build, level, areaLevel, ignoredActs)
-	local points = level - 1
-	local ignored = { }
-	for _, act in ipairs(ignoredActs or { }) do
-		ignored[act] = true
+-- The area level at which a PoB quest reward counts under the wizard's rules (Stages.questRules), or nil if it is left out.
+-- rules.ignoredActs: PoB quest Act numbers to leave out; rules.keep["Area|Info"] = { areaLevel }: quests of those acts kept at that level.
+local function questLevel(quest, rules)
+	rules = rules or { }
+	for _, act in ipairs(rules.ignoredActs or { }) do
+		if quest.Act == act then
+			local keep = rules.keep and rules.keep[quest.Area .. "|" .. quest.Info]
+			return keep and keep.areaLevel or nil
+		end
 	end
+	return quest.AreaLevel
+end
+
+-- Passive points at this level once every quest up to areaLevel is done: level - 1 plus quest points, as Build.lua's acts table counts them.
+-- rules: Stages.questRules (quests it leaves out give no points).
+function Adapter.PassivePointBudget(build, level, areaLevel, rules)
+	local points = level - 1
 	for _, quest in ipairs(data.questRewards) do
-		if quest.questPoints and quest.AreaLevel <= areaLevel and not ignored[quest.Act] then
+		local questArea = questLevel(quest, rules)
+		if quest.questPoints and questArea and questArea <= areaLevel then
 			points = points + quest.questPoints
 		end
 	end
@@ -348,16 +358,13 @@ end
 
 -- Campaign quest rewards as PoB's Config tab lists them (ConfigOptions.lua addQuestModsRewardsConfigOptions):
 -- { { var, label, areaLevel, choices = nil (a tick box) or { "None", option, ... } (a dropdown) }, ... }
--- ignoredActs: { act number, ... } of quests to leave out (Stages.ignoredQuestActs); they stay at PoB's default.
-function Adapter.QuestRewardOptions(build, ignoredActs)
+-- rules: Stages.questRules; quests it leaves out are not listed, so they stay at PoB's default.
+function Adapter.QuestRewardOptions(build, rules)
 	local list = { }
-	local ignored = { }
-	for _, act in ipairs(ignoredActs or { }) do
-		ignored[act] = true
-	end
 	for _, quest in ipairs(data.questRewards) do
-		if quest.useConfig ~= false and (quest.Stat or quest.Options) and not ignored[quest.Act] then
-			local entry = { var = "quest" .. quest.Description .. quest.Area .. quest.Info, label = quest.Description .. ": " .. quest.Area, areaLevel = quest.AreaLevel }
+		local questArea = questLevel(quest, rules)
+		if quest.useConfig ~= false and (quest.Stat or quest.Options) and questArea then
+			local entry = { var = "quest" .. quest.Description .. quest.Area .. quest.Info, label = quest.Description .. ": " .. quest.Area, areaLevel = questArea }
 			if quest.Options then
 				entry.choices = { "None" }
 				for _, option in ipairs(quest.Options) do
