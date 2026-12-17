@@ -10,3 +10,4 @@ Every touch in `Build.lua` carries the comment `Build Wizard (docs/CORE_TOUCHES.
 | `src/Modules/Build.lua` (sidebar buttons, after `modeCompare`) | `modeWizard` button, shown only if the tab was constructed | Way into the tab | Maybe |
 | `src/Modules/Build.lua` (`OnFrame` tab draw chain) | `elseif self.viewMode == "WIZARD" and self.buildWizardTab` branch | Draw the tab | Maybe |
 | `src/Modules/Build.lua` (`self.unsaved = ...`) | Also true when `buildWizardTab.modFlag` | Changing wizard inputs marks the build unsaved, like other tabs | Maybe |
+| `update_manifest.py` | New `--source-repo OWNER/NAME` option (default: upstream, so output is unchanged without it) | A fork's manifest must point the updater at the fork's raw URLs (distribution option A, #7) | Yes |

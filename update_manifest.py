@@ -45,11 +45,16 @@ def _alphanumeric(key: str) -> list[int | str]:
     ]
 
 
-def create_manifest(version: str | None = None, replace: bool = False) -> None:
+def create_manifest(
+    version: str | None = None,
+    replace: bool = False,
+    source_repo: str = "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+) -> None:
     """Generate new SHA1 hashes and version number for Path of Building's manifest file.
 
     :param version: Three-part version number following https://semver.org/.
     :param replace: Whether to overwrite the existing manifest file.
+    :param source_repo: GitHub "owner/name" the updater downloads from (a fork passes its own; Build Wizard, docs/CORE_TOUCHES.md).
     :return:
     """
     base_path = pathlib.Path().absolute()
@@ -73,7 +78,7 @@ def create_manifest(version: str | None = None, replace: bool = False) -> None:
         logging.critical(f"Manifest configuration file not found in path '{base_path}'")
         return
 
-    base_url = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/{branch}/"
+    base_url = f"https://raw.githubusercontent.com/{source_repo}/" + "{branch}/"
     parts: list[dict[str, str]] = []
     for part in config.sections():
         url = base_url + config[part]["path"]
@@ -154,12 +159,19 @@ def cli() -> None:
         help="Set manifest version number",
         metavar="SEMVER",
     )
+    parser.add_argument(
+        "--source-repo",
+        action="store",
+        default="PathOfBuildingCommunity/PathOfBuilding-PoE2",
+        help="GitHub owner/name the updater downloads from",
+        metavar="OWNER/NAME",
+    )
     args = parser.parse_args()
     if args.verbose:
         logging.basicConfig(level=logging.INFO)
     elif args.quiet:
         logging.basicConfig(level=logging.CRITICAL + 1)
-    create_manifest(args.set_version or None, args.in_place)
+    create_manifest(args.set_version or None, args.in_place, args.source_repo)
 
 
 if __name__ == "__main__":

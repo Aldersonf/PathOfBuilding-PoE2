@@ -100,4 +100,6 @@ Release: https://github.com/$REPO/releases/tag/$TAG
 Roll back to this point any time: \`git checkout $TAG\`" >/dev/null
 
 rm -f "$NOTES" "$NOTES.unrel"
+# installed copies update from the wizard-release branch (docs/WIZARD_DISTRIBUTION.md)
+bash scripts/publish-update-channel.sh
 echo "Released $TAG -> https://github.com/$REPO/releases/tag/$TAG"
