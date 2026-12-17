@@ -3,14 +3,14 @@
 --   * quest rewards reached: every PoB quest reward (Data/QuestRewards.lua) with AreaLevel <= the stage's areaLevel
 --   * resistance penalty: PoB Config option resistancePenalty (Modules/ConfigOptions.lua), entry named by penaltyAct
 --   * passive points, gem level limits, max resistance: PoB's own calculations
--- Checked 2026-12-10 by poe2-mechanics-expert (findings on issue #10) against PoE2 0.5.x / PoB 0.24.0.
+-- Checked 2026-12-10 by poe2-mechanics-expert (findings on issue #10) against PoE2 0.5.x / PoB 0.24.0. Acts 5 and 6 are PoE2 1.0 (#47).
 return {
 	patch = "0.5.x",
 	-- source: user decision on #10 (2026-12-10): plan each campaign stage 2 levels above the act's highest area level
 	overLevel = 2,
 	-- Highest support gem tier a player can have, by the highest area level reached (PoB gives support gems no level
 	-- requirement, so this is the only limit). source: user on #10 (2026-12-11), from play: Act 1 (1-15) tier 1,
-	-- Act 2 (16-31) tier 2, Act 3 tier 3 from area level 33 and tier 4 at 45, Act 4 (46-53) tier 4, Interludes tier 5 from 55.
+	-- Act 2 (16-31) tier 2, Act 3 tier 3 from area level 33 and tier 4 at 45, Act 4 (46-53) tier 4, tier 5 from 55 (Act 5 on); user on #47 (2026-12-17) confirmed the tier table for 1.0.
 	supportTiers = {
 		{ areaLevel = 1, tier = 1 },
 		{ areaLevel = 16, tier = 2 },
@@ -18,6 +18,10 @@ return {
 		{ areaLevel = 45, tier = 4 },
 		{ areaLevel = 55, tier = 5 },
 	},
+	-- PoB quest-reward Act numbers the wizard ignores for every stage. source: user decision on #47 (2026-12-17). PoB 0.26.0 files
+	-- the removed Interludes under Act 5 and has no data for the 1.0 Acts 5 and 6, so crediting those rewards would overstate
+	-- the build (rule 7). Acts 5 and 6 get no quest rewards until PoB models them; revisit on #55.
+	ignoredQuestActs = { 5 },
 	-- Defence floors are a user decision (#13). nil = not decided: the validator warns and no floor is enforced.
 	defenceFloors = nil,
 	stages = {
@@ -40,7 +44,7 @@ return {
 			-- source: user decision on #10 (2026-12-11): players normally cap resistances in early maps, not the campaign
 			resCapRequired = false,
 		},
-		-- Act 2 to Interludes checked 2026-12-11 by poe2-mechanics-expert (findings on #18). Area levels are the highest quest
+		-- Act 2 to Act 4 checked 2026-12-11 by poe2-mechanics-expert (findings on #18). Area levels are the highest quest
 		-- area level per act in PoB's QuestRewards.lua; WorldAreas.lua tops are 1 higher (31/45/53), understated on purpose (rule 7).
 		-- Penalties: poe2wiki Maximum_Resistances + guides-factory.com defences guide (0.5.x), penalty of the act you are in.
 		-- Confirmed by the user on #18 (2026-12-11): -10% at the start of each act after the first, -60% at endgame.
@@ -96,20 +100,36 @@ return {
 			-- source: user decision on #10 (2026-12-11)
 			resCapRequired = false,
 		},
-		-- 0.5.x only: PoE2 1.0.0 (2026-12-11) removes the Interludes and adds Acts 5 and 6. Replace in the 1.0 patch refresh.
+		-- PoE2 1.0 removed the Interludes and added Acts 5 and 6. Values confirmed by the user on #47 (2026-12-17).
+		-- questAct is unset on purpose: PoB 0.26.0 has no quest data for the new acts (it still files the old Interludes under
+		-- Act 5), so stages_data_spec skips the area-level check for them. Revisit on #55.
 		{
-			id = "interludes",
-			name = "Interludes",
-			-- PoB QuestRewards.lua files the Interlude quests under Act 5 (WorldAreas.lua says act 6)
-			questAct = 5,
-			-- source: Wolvenhold, 64 (PoB QuestRewards.lua); waypost.gg: the Interludes take you to level 65
-			areaLevel = 64,
-			-- source: -50% at area levels 60-64; PoB names that step "Act 6"
-			penaltyAct = "Act 6",
-			-- source: points 5-6 need a level 60+ Djinn Barya, which is not guaranteed, so 4 (rule 7)
+			id = "act5",
+			name = "Act 5",
+			-- source: poe2db.tw/us/Act_5 (highest area level 60), confirmed by the user on #47
+			areaLevel = 60,
+			-- source: PoB resistancePenalty entry "Act 5 (-40%)", confirmed by the user on #47
+			penaltyAct = "Act 5",
+			-- source: user on #47 (ascendancy table): 4 points through Act 5
 			ascendancyPoints = 4,
-			-- source: user decision on #18 (2026-12-11): Perfect Jeweller's Orb by the Interludes
-			supportSockets = 5,
+			-- source: user on #47: 4 support sockets in Act 5
+			supportSockets = 4,
+			-- source: user decision on #18 (2026-12-11)
+			itemRarity = "RARE",
+			-- source: user decision on #10 (2026-12-11)
+			resCapRequired = false,
+		},
+		{
+			id = "act6",
+			name = "Act 6",
+			-- source: poe2db.tw/us/Act_6 (highest area level 65), confirmed by the user on #47
+			areaLevel = 65,
+			-- source: PoB resistancePenalty entry "Act 6 (-50%)", confirmed by the user on #47
+			penaltyAct = "Act 6",
+			-- source: user on #47 (ascendancy table): 4 points through Act 6
+			ascendancyPoints = 4,
+			-- source: user on #47: 4 support sockets in Act 6; the fifth comes with Perfect Jeweller's Orbs at area level 65+ (endgame)
+			supportSockets = 4,
 			-- source: user decision on #18 (2026-12-11)
 			itemRarity = "RARE",
 			-- source: user decision on #10 (2026-12-11)

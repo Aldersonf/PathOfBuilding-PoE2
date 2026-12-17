@@ -15,7 +15,7 @@ describe("Wizard config planner: quest rewards", function()
 			ConfigPlanner.SetCampaign(build, stage)
 			local whys = ConfigPlanner.ChooseQuestRewards(build, stage)
 			local reachedChoices = 0
-			for _, quest in ipairs(Adapter.QuestRewardOptions(build)) do
+			for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
 				local value = Adapter.GetConfig(build, quest.var)
 				local reached = quest.areaLevel <= stage.areaLevel
 				if quest.choices then
@@ -42,4 +42,14 @@ describe("Wizard config planner: quest rewards", function()
 			assert.are.same({ "usePowerCharges = true" }, unproven)
 		end)
 	end
+end)
+
+describe("Wizard config planner: old Interlude quests (#47)", function()
+	it("are left out of the quest options and the passive point budget", function()
+		newBuild()
+		for _, quest in ipairs(Adapter.QuestRewardOptions(build, Stages.ignoredQuestActs)) do
+			assert.is_nil(quest.var:find("Interlude"), quest.var)
+		end
+		assert.is_true(Adapter.PassivePointBudget(build, 67, 65, Stages.ignoredQuestActs) < Adapter.PassivePointBudget(build, 67, 65))
+	end)
 end)

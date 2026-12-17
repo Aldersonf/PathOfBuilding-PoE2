@@ -331,10 +331,15 @@ function Adapter.UseAutoLevel(build)
 end
 
 -- Passive points at this level once every quest up to areaLevel is done: level - 1 plus quest points, as Build.lua's acts table counts them.
-function Adapter.PassivePointBudget(build, level, areaLevel)
+-- ignoredActs: { act number, ... } of quests to leave out (Stages.ignoredQuestActs).
+function Adapter.PassivePointBudget(build, level, areaLevel, ignoredActs)
 	local points = level - 1
+	local ignored = { }
+	for _, act in ipairs(ignoredActs or { }) do
+		ignored[act] = true
+	end
 	for _, quest in ipairs(data.questRewards) do
-		if quest.questPoints and quest.AreaLevel <= areaLevel then
+		if quest.questPoints and quest.AreaLevel <= areaLevel and not ignored[quest.Act] then
 			points = points + quest.questPoints
 		end
 	end
@@ -343,10 +348,15 @@ end
 
 -- Campaign quest rewards as PoB's Config tab lists them (ConfigOptions.lua addQuestModsRewardsConfigOptions):
 -- { { var, label, areaLevel, choices = nil (a tick box) or { "None", option, ... } (a dropdown) }, ... }
-function Adapter.QuestRewardOptions(build)
+-- ignoredActs: { act number, ... } of quests to leave out (Stages.ignoredQuestActs); they stay at PoB's default.
+function Adapter.QuestRewardOptions(build, ignoredActs)
 	local list = { }
+	local ignored = { }
+	for _, act in ipairs(ignoredActs or { }) do
+		ignored[act] = true
+	end
 	for _, quest in ipairs(data.questRewards) do
-		if quest.useConfig ~= false and (quest.Stat or quest.Options) then
+		if quest.useConfig ~= false and (quest.Stat or quest.Options) and not ignored[quest.Act] then
 			local entry = { var = "quest" .. quest.Description .. quest.Area .. quest.Info, label = quest.Description .. ": " .. quest.Area, areaLevel = quest.AreaLevel }
 			if quest.Options then
 				entry.choices = { "None" }

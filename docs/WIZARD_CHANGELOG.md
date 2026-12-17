@@ -4,13 +4,14 @@ All notable changes to the Build Wizard. Format: [Keep a Changelog](https://keep
 Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 
 ## [Unreleased]
-- Generate now makes six loadouts: Act 1, Act 2, Act 3, Act 4, Interludes and Endgame, each with the resistance penalty, ascendancy points, support sockets and support gem tiers of that point in the campaign. (#18)
+- Generate now makes seven loadouts: Acts 1 to 6 and Endgame (PoE2 1.0 replaced the Interludes with Acts 5 and 6), each with the resistance penalty, ascendancy points, support sockets and support gem tiers of that point in the campaign. (#18, #47)
 - No stage reserves more spirit than the character has. (#21)
 - If your main skill needs a higher character level than a stage has, that stage uses a temporary skill with the same weapon and the closest damage type (e.g. Frostbolt before Comet), and the Notes say when to switch. (#20)
 - Every class and ascendancy can now be generated, with any skill that deals damage itself, including minion skills. Buffs, auras and heralds are marked "utility skill, not a main skill". (#48)
 - New ascendancy choice "Pick for me": the wizard builds the endgame with each ascendancy and keeps the one Path of Building rates best. (#15)
 - Each stage's Notes end with "What these numbers assume". (#22)
 - Fixed: attack skills (bows, maces, talismans and so on) got no support gems and a defence-only passive tree, because those were chosen before a weapon was equipped.
+- Acts 5 and 6 get no quest rewards yet (Path of Building doesn't know the 1.0 quests), so those two stages are slightly understated. (#47, #55)
 - Fixed: Runeforged item bases could still be suggested, although gear uses normal bases only.
 - Fixed: the weapon type no longer changes between stages (for example two-hand mace in Act 1, one-hand mace in Act 3). Every stage now uses the weapon type of the endgame build. (#52)
 
