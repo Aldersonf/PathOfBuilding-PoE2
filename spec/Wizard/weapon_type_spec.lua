@@ -13,5 +13,11 @@ describe("Wizard weapon type (Warrior / Titan / Earthquake)", function()
 			endgame = endgame or types
 			assert.are.same(endgame, types, plan.stages[index].title)
 		end
+		-- UX (A1): when the first loadout uses a temp skill, Start here says at which level to switch
+		local notes = build.notesTab.controls.edit.buf
+		assert.is_truthy(notes:find("Start here", 1, true))
+		if plan.stages[1].tempSkill then
+			assert.is_truthy(notes:find("needs character level %d+"))
+		end
 	end)
 end)

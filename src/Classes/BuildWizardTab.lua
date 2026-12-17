@@ -170,8 +170,8 @@ function BuildWizardTabClass:Generate()
 	else
 		ConPrintf("Build Wizard generation failed: %s", tostring(result))
 		-- shortcut: a failed run can leave the loadouts it already made; remove them automatically when regenerate lands
-		self.resultText = "^1Couldn't generate this build: " .. tostring(result):gsub("^[^\n]-%.lua:%d+: ", "")
-			.. "^7\nAny loadouts it already added can be deleted from the loadout list."
+		self.resultText = "^1Couldn't generate this build. ^7Try a different skill or ascendancy.\n^8Details: " .. tostring(result):gsub("^[^\n]-%.lua:%d+: ", "")
+			.. "^7\nLoadouts it already added are named like \"01 Act 1 (level 14)\". Delete them first: open the loadout dropdown at the top, choose \"Manage\", then try again."
 	end
 end
 

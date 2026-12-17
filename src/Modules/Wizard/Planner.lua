@@ -49,6 +49,9 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title, w
 	-- weapon before temp skill, supports and tree: attacks do no damage without one
 	GearSolver.EquipWeaponBases(build, level, stage.itemRarity, style, weaponTypes)
 	result.skillWhy, result.tempSkill = GemPlanner.UseTempSkillIfNeeded(build, group, input.skill, level)
+	if result.tempSkill then
+		result.unlockLevel = Adapter.SkillInfo(build, Adapter.FindGem(build, input.skill)).unlockLevel
+	end
 	result.supportWhys, result.supports = GemPlanner.AddSupports(build, group, stage.supportSockets, Planner.MaxSupportTier(stage), style)
 
 	result.budget = Adapter.PassivePointBudget(build, level, stage.areaLevel)

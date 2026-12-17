@@ -26,14 +26,16 @@ function Explain.Notes(input, results)
 		for _, result in ipairs(results) do
 			switch = switch or (not result.tempSkill and result)
 		end
-		line(lines, "  2) Start with %s. Switch to %s in the \"%s\" loadout, once your character level is high enough to use it.", results[1].tempSkill, input.skill, switch.title)
+		line(lines, "  2) Start with %s. %s needs character level %d: from that level on, use it instead (the \"%s\" loadout already does).", results[1].tempSkill, input.skill, results[1].unlockLevel, switch.title)
 	else
 		line(lines, "  2) Use %s as your main skill from the start.", input.skill)
 	end
-	line(lines, "  3) Spend passive points on the nodes listed under \"Passive tree\" (open the Tree tab to see where they are).")
-	line(lines, "  4) Equip gear with the stats listed under \"Gear\" when you find or buy it, then move on to the next loadout.")
+	line(lines, "  3) Spend passive points on the nodes listed under \"Passive tree\". Open the Tree tab with this loadout selected: those nodes are already allocated there.")
+	line(lines, "  4) Equip gear with the stats listed under \"Gear\" when you find or buy it. When your character reaches the level shown for the next loadout (for example \"%s\"), choose it from the same dropdown.", (results[2] or results[1]).title)
 	line(lines, "")
 	line(lines, "\"Effective health\" is how much damage you can take before dying, as PoB calculates it.")
+	line(lines, "Resistances reduce the elemental damage you take (fire, cold, lightning); each has a maximum. Support gems go into your main skill's sockets and boost it.")
+	line(lines, "The resistance penalty is a cut to all your resistances that the game applies during the campaign (it gets bigger with each act, and is -60% at endgame).")
 	line(lines, "Gear below is a shopping list, not exact items: look for items with these stats. Numbers in brackets like (11-15)")
 	line(lines, "show the possible range; the wizard planned for the lowest number, so anything in that range works.")
 	for _, result in ipairs(results) do
@@ -94,8 +96,8 @@ function Explain.Notes(input, results)
 			line(lines, "%s", why)
 		end
 		line(lines, "")
-		line(lines, "What these numbers assume: the quest rewards you have by the end of %s and that point's resistance penalty.", result.stage.name)
-		line(lines, "Nothing else on the Configuration tab is turned on: no charges, buffs, enemy ailments or special conditions,")
+		line(lines, "What these numbers assume: the quest rewards you have collected by the end of %s, and the resistance penalty the game applies at that point in the campaign.", result.stage.name)
+		line(lines, "Nothing else on PoB's Configuration tab (its page for temporary effects) is turned on: no charges, buffs, enemy ailments or special conditions,")
 		line(lines, "because nothing in this loadout guarantees them. Real damage can be higher when you have them.")
 	end
 	return table.concat(lines, "\n")
