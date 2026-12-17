@@ -12,6 +12,7 @@ Tags are `wizard-vX.Y.Z` so they never clash with PoB's own `vX.Y.Z` releases.
 - Each stage's Notes end with "What these numbers assume". (#22)
 - Fixed: attack skills (bows, maces, talismans and so on) got no support gems and a defence-only passive tree, because those were chosen before a weapon was equipped.
 - Fixed: Runeforged item bases could still be suggested, although gear uses normal bases only.
+- Fixed: the weapon type no longer changes between stages (for example two-hand mace in Act 1, one-hand mace in Act 3). Every stage now uses the weapon type of the endgame build. (#52)
 
 ## [0.2.0] - 2026-12-11
 Milestone: **Phase 1 - Vertical slice**

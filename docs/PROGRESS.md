@@ -37,13 +37,14 @@ Status values: todo · in progress · done
 - 2026-12-11 - Synced build-wizard onto PoB 0.25.0 (1.0 tree), force-pushed - user approved
 - 2026-12-11 - Main skill usable from the character level of gem level = its Tier (PoB data); temp skill before that - trade: any uncut gem can be bought (#20)
 
+- 2026-12-17 - Phase 2 branch rebased onto build-wizard after the 0.26.0 merge instead of merged - the two histories were separate copies of the same wizard files, so a merge gave add/add conflicts everywhere - user approved the force-push (#54)
+
 ## Open questions for the user
 <!-- anything Claude needs a human (PoE2 player) judgement on -->
 - Phase 1: reuse or remove the "Default" loadout every new build has?
 
-## Checkpoint 2026-12-12 (resume here)
-- Upstream published "1.0 Export" (#2725) after 0.25.0: gems 971 -> 1248 (the missing gems and supports). Our work is rebased onto upstream/dev on LOCAL+pushed scratch branches `try-export` (build-wizard rebased) and `try-export-p2` (phase-2-gems rebased). NOT yet force-pushed onto `build-wizard` / `phase-2-gems`. Backups: `backup/build-wizard-pre-export`, `backup/phase-2-pre-export`.
-- Fixed on try-export-p2: earlier-stage ascendancy picks now limited to the endgame tree (Planner.lua). generate_spec subset test passes.
-- Open: generate_spec 'Act 2 (level 32)' gets PoB auto level 31 on the new tree (a passive point unspent or counted differently). Diagnostic spec saved at $TEMP/dbg_spec.lua; it prints budget/used/level per stage to spec/Wizard/out/dbg.txt.
-- Next: 1) fix the Act 2 level mismatch, 2) run full suite, 3) ask the user to approve the force-push of build-wizard and phase-2-gems, 4) re-run the 16-pair matrix on the new gems, 5) check new gems/supports show in the Wizard tab (coming-soon labels), 6) then #16.
+## Checkpoint 2026-12-17 (resume here)
+- Done: merged upstream dev (PoB 0.26.0) into `build-wizard` (only CLAUDE.md conflicted; kept ours) and pushed (#54, closed). The Phase 2 work, which had been on the 0.25 1.0 Export base, was rebased onto it and pushed to `phase-2-gems` (force-with-lease). Wizard specs 57 pass / 0 fail. The 0.25-based scratch branches are gone locally; backups: `backup/phase-2-pre-export`, `backup/try-export-p2-pre-0.26`. `origin/try-export` and `origin/try-export-p2` still exist and can be deleted.
+- In progress: #52 (weapon type flips between stages). Endgame weapon types are now passed to earlier stages (Planner, GearSolver, Adapter.WeaponTypes, spec/Wizard/weapon_type_spec.lua); uncommitted when this was written.
+- Not done: full `../spec` suite on 0.26.0; "tested with PoB" lines still say 0.25.0 (#45); 16-pair matrix re-run; #16.
 - Waiting on the user: #13, #14, #24, #49, #50, #53.

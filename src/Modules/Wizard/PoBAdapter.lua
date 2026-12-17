@@ -239,6 +239,18 @@ function Adapter.EquipItem(build, slotName, itemText)
 	return item.id
 end
 
+-- { [slotName] = base type } of the weapons equipped in the active loadout (e.g. "Two Hand Mace"); empty slots are left out.
+function Adapter.WeaponTypes(build)
+	local types = { }
+	for _, slotName in ipairs({ "Weapon 1", "Weapon 2" }) do
+		local item = build.itemsTab.items[build.itemsTab.slots[slotName].selItemId]
+		if item and item.base then
+			types[slotName] = item.base.type
+		end
+	end
+	return types
+end
+
 -- Fresh what-if calculator: calcFunc(override) returns output without changing the build; baseOutput is the current build.
 -- Always fresh, because calcsTab:GetMiscCalculator() is only refreshed by a UI frame. Override keys: see pob2-codebase skill.
 function Adapter.Calculator(build)
@@ -644,7 +656,7 @@ end
 -- Item bases that fit slotName and need character level <= charLevel, one per kind: for bases with the same type, tags
 -- and implicit, only the highest-level one is kept. Returns base ids (keys of build.data.itemBases), sorted.
 -- excludedTags: base tags to skip (e.g. { "runeforged" }).
-function Adapter.BaseCandidates(build, slotName, charLevel, excludedTags)
+function Adapter.BaseCandidates(build, slotName, charLevel, excludedTags, onlyType)
 	local itemsTab = build.itemsTab
 	local best = { }
 	for name, base in pairs(build.data.itemBases) do
@@ -654,6 +666,7 @@ function Adapter.BaseCandidates(build, slotName, charLevel, excludedTags)
 			-- most Runeforged weapon and armour bases carry no runeforged tag; PoB knows them by name (ItemTools.lua)
 			excluded = excluded or (tag == "runeforged" and itemLib.getRuneforgedPrefix(base.name) ~= nil)
 		end
+		excluded = excluded or (onlyType ~= nil and base.type ~= onlyType)
 		if excluded then goto nextBase end
 		-- hidden bases are left out of PoB's own crafting list too (Data.lua itemBaseLists): unique-only and similar
 		if not base.hidden and (base.req.level or 0) <= charLevel and not base.variantList and not base.flask and base.type ~= "Jewel" and base.type ~= "Charm" then

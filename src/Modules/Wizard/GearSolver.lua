@@ -76,11 +76,11 @@ end
 
 -- Best base for one slot by PoB score, bare or (weapon slots) with its best single affix; ties broken by the best affix.
 -- Equips it and returns its plan (nil if the slot has no candidate).
-local function equipBestBase(build, slot, charLevel, rarity, style)
+local function equipBestBase(build, slot, charLevel, rarity, style, onlyType)
 	do
 		local evaluate, current = Adapter.Evaluator(build)
 		local tied, bestBare = { }, nil
-		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags)) do
+		for _, baseName in ipairs(Adapter.BaseCandidates(build, slot, charLevel, Solver.gear.excludedBaseTags, onlyType)) do
 			local plan = newPlan(build, baseName, charLevel, rarity)
 			local gain = Score.Gain(evaluate({ slot = slot, item = textOf(build, plan) }), current, style)
 			if Solver.gear.lookaheadSlots[slot] then
@@ -113,10 +113,11 @@ end
 
 -- Equips bare weapon bases before supports and the tree are chosen: an attack does no damage without its weapon, so
 -- otherwise every support and damage node would score 0 for it. Solve re-picks the weapons with the full build later.
-function GearSolver.EquipWeaponBases(build, charLevel, rarity, style)
+-- weaponTypes ({ [slot] = base type }, optional) limits a weapon slot to that type: the type only changes at the temp-skill swap.
+function GearSolver.EquipWeaponBases(build, charLevel, rarity, style, weaponTypes)
 	for _, slot in ipairs(Solver.gear.slots) do
 		if Solver.gear.lookaheadSlots[slot] then
-			equipBestBase(build, slot, charLevel, rarity, style)
+			equipBestBase(build, slot, charLevel, rarity, style, weaponTypes and weaponTypes[slot])
 		end
 	end
 end
@@ -124,12 +125,12 @@ end
 -- Solves every slot for the active loadout. rarity: "MAGIC" or "RARE" items. resCapRequired: missing resistance is an error
 -- (endgame); otherwise resistance gets gear room first as far as it goes (campaign, CLAUDE.md rule 4 as changed on #10).
 -- Attribute requirements are always required. Returns { [slot] = plan } (plan.text is the equipped item, plan.why its reasons).
-function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style)
+function GearSolver.Solve(build, charLevel, rarity, resCapRequired, style, weaponTypes)
 	local plans = { }
 
 	-- 1. bases
 	for _, slot in ipairs(Solver.gear.slots) do
-		plans[slot] = equipBestBase(build, slot, charLevel, rarity, style)
+		plans[slot] = equipBestBase(build, slot, charLevel, rarity, style, weaponTypes and weaponTypes[slot])
 	end
 
 	-- 2. needs before score: first what the stage requires (attributes always, resistances where resCapRequired), then on

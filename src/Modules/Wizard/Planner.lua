@@ -34,8 +34,8 @@ function Planner.StageTitle(index, stage)
 	return string.format("%02d %s (level %d)", index, stage.name, Planner.StageLevel(stage))
 end
 
--- allowed: node ids the tree may use (nil = any). style: one of Solver.defenceStyles. title: loadout title (default: the stage's).
-function Planner.SolveStage(build, input, index, stage, allowed, style, title)
+-- allowed: node ids the tree may use (nil = any). weaponTypes: Adapter.WeaponTypes of the endgame (nil = any weapon). style: one of Solver.defenceStyles. title: loadout title (default: the stage's).
+function Planner.SolveStage(build, input, index, stage, allowed, style, title, weaponTypes)
 	local level = Planner.StageLevel(stage)
 	style = style or Solver.defenceStyles[1]
 	local result = { title = title or Planner.StageTitle(index, stage), level = level, stage = stage, style = style }
@@ -47,7 +47,7 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 	local group
 	group = GemPlanner.AddMainSkill(build, input.skill, level)
 	-- weapon before temp skill, supports and tree: attacks do no damage without one
-	GearSolver.EquipWeaponBases(build, level, stage.itemRarity, style)
+	GearSolver.EquipWeaponBases(build, level, stage.itemRarity, style, weaponTypes)
 	result.skillWhy, result.tempSkill = GemPlanner.UseTempSkillIfNeeded(build, group, input.skill, level)
 	result.supportWhys, result.supports = GemPlanner.AddSupports(build, group, stage.supportSockets, Planner.MaxSupportTier(stage), style)
 
@@ -57,7 +57,7 @@ function Planner.SolveStage(build, input, index, stage, allowed, style, title)
 	TreePather.ChooseAttributes(build, style)
 	result.pointsUsed = Adapter.PassivePointsUsed(build)
 
-	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired, style)
+	result.gear = GearSolver.Solve(build, level, stage.itemRarity, stage.resCapRequired, style, weaponTypes)
 	result.questWhys = ConfigPlanner.ChooseQuestRewards(build, stage, style)
 	local unproven
 	result.configEvidence, unproven = ConfigPlanner.Evidence(build, stage)
@@ -119,9 +119,10 @@ function Planner.Generate(build, input)
 	for _, id in ipairs(Adapter.AllocatedNodeIds(build)) do
 		endgameTree[id] = true
 	end
+	local weaponTypes = Adapter.WeaponTypes(build)
 	local chosen = setmetatable({ ascendancy = best.ascendancy, picked = #ascendancies > 1 }, { __index = input })
 	for index = #stages - 1, 1, -1 do
-		results[index] = Planner.SolveStage(build, chosen, index, stages[index], endgameTree, best.style)
+		results[index] = Planner.SolveStage(build, chosen, index, stages[index], endgameTree, best.style, nil, weaponTypes)
 	end
 	Adapter.UseAutoLevel(build)
 	Adapter.ActivateLoadout(build, results[1].title)
