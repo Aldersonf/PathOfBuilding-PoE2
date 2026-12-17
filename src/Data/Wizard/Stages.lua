@@ -22,6 +22,8 @@ return {
 	-- removed Interludes under Act 5 and still has an old Act 6 entry (Kingsmarch), and has no data for the 1.0 Acts 5 and 6, so
 	-- crediting those would overstate the build (rule 7). ignoredActs are left out entirely; keep lists the ones whose reward is
 	-- identical in 1.0, at their 1.0 area level. Everything else in Acts 5 and 6 is missing until PoB models it; revisit on #55.
+	-- Passive points are the exception: PoB's own table is used (the guides give 4 + 4 weapon-set points in Acts 5 and 6, as PoB's
+	-- 8), and PoB derives each loadout's level from the points it spends.
 	questRules = {
 		ignoredActs = { 5, 6 },
 		keep = {

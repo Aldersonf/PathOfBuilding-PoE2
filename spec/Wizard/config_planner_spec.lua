@@ -55,7 +55,13 @@ describe("Wizard config planner: quests outside 1.0 (#47)", function()
 		end
 		assert.are.equal(55, byLabel["Interlude 2: Khari Crossing"].areaLevel)
 		assert.are.equal(58, byLabel["Interlude 3: Kriar Village"].areaLevel)
-		-- no points from the ignored quests: Wolvenhold, Khari Bazaar, Howling Caves (Act 5) and Kingsmarch (Act 6) give 2 each
-		assert.are.equal(Adapter.PassivePointBudget(build, 67, 65) - 8, Adapter.PassivePointBudget(build, 67, 65, Stages.questRules))
+		-- passive points stay PoB's own: PoB derives each loadout's level from them
+		local expected = 66
+		for _, quest in ipairs(data.questRewards) do
+			if quest.questPoints and quest.AreaLevel <= 65 then
+				expected = expected + quest.questPoints
+			end
+		end
+		assert.are.equal(expected, Adapter.PassivePointBudget(build, 67, 65))
 	end)
 end)

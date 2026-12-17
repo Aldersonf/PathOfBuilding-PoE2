@@ -344,12 +344,12 @@ local function questLevel(quest, rules)
 end
 
 -- Passive points at this level once every quest up to areaLevel is done: level - 1 plus quest points, as Build.lua's acts table counts them.
--- rules: Stages.questRules (quests it leaves out give no points).
-function Adapter.PassivePointBudget(build, level, areaLevel, rules)
+-- Deliberately all of PoB's quests, not Stages.questRules: PoB works out a loadout's level from the points its tree uses
+-- (auto level), so any other count makes the loadout show the wrong level (user decision on #47, 2026-12-17).
+function Adapter.PassivePointBudget(build, level, areaLevel)
 	local points = level - 1
 	for _, quest in ipairs(data.questRewards) do
-		local questArea = questLevel(quest, rules)
-		if quest.questPoints and questArea and questArea <= areaLevel then
+		if quest.questPoints and quest.AreaLevel <= areaLevel then
 			points = points + quest.questPoints
 		end
 	end
