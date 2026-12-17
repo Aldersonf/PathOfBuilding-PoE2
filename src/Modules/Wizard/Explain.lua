@@ -69,6 +69,10 @@ function Explain.Notes(input, results)
 		end
 		line(lines, "")
 		line(lines, "Passive tree: %d of %d points used.", result.pointsUsed, result.budget)
+		if result.weaponSetPoints > 0 then
+			-- #26 policy A: PoB counts these as ordinary points; the game may only allow them on weapon-set nodes (not confirmed)
+			line(lines, "%d of these points come from quest rewards that the game may only let you spend on weapon-set passive nodes (not confirmed). If so, you will have that many fewer ordinary points.", result.weaponSetPoints)
+		end
 		if result.pointsUsed < result.budget then
 			line(lines, "The rest showed no gain in PoB, so they are left for you to spend.")
 		end

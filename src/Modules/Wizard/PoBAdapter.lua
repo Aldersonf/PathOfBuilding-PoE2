@@ -356,6 +356,17 @@ function Adapter.PassivePointBudget(build, level, areaLevel)
 	return points
 end
 
+-- How many of the passive points PassivePointBudget counts come from "Weapon Set Passive Skill Points" quest rewards.
+function Adapter.WeaponSetPointsReached(build, areaLevel)
+	local points = 0
+	for _, quest in ipairs(data.questRewards) do
+		if quest.questPoints and quest.Stat and quest.Stat:find("Weapon Set", 1, true) and quest.AreaLevel <= areaLevel then
+			points = points + quest.questPoints
+		end
+	end
+	return points
+end
+
 -- Campaign quest rewards as PoB's Config tab lists them (ConfigOptions.lua addQuestModsRewardsConfigOptions):
 -- { { var, label, areaLevel, choices = nil (a tick box) or { "None", option, ... } (a dropdown) }, ... }
 -- rules: Stages.questRules; quests it leaves out are not listed, so they stay at PoB's default.
