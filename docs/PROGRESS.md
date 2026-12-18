@@ -9,7 +9,7 @@ Status values: todo · in progress · done
 | Setup | done | build-wizard | - | Fork default branch is build-wizard; Actions enabled |
 | 0. Spike: headless loadout round-trip | done | phase-0-spike | 0.1.0 | Released 2026-12-10, tested with PoB 0.24.0; user confirmed loadouts in PoB |
 | 1. Vertical slice: one class + skill end to end | done | phase-1-slice | 0.2.0 | Released 2026-12-11: Sorceress/Stormweaver/Spark, Act 1 + Endgame; user confirmed in PoB |
-| 2. Gems + temp skill | in progress | phase-2-gems | 0.3.0 (planned) | #15, #18, #20, #21, #48 done (#23 blocked on PoB): 6 stages, spirit, temp skills, all classes and skills, pick-for-me. Reference matrix (16 pairs) clean on PoB 0.25.0 / 1.0 tree |
+| 2. Gems + temp skill | in progress | phase-2-gems | 0.3.0 (planned) | #15, #18, #20, #21, #47, #48, #52, #54 done (#23 blocked on PoB): 7 stages (Acts 1-6 + Endgame), spirit, temp skills, all classes and skills, pick-for-me, weapon type kept across stages. Wizard suite 61 pass / 0 fail on PoB 0.26.0. Matrix not re-run since Acts 5-6 |
 | 3. Tree pathing | todo | phase-3-tree | 0.4.0 (planned) |  |
 | 4. Gear + resist solver | todo | phase-4-gear | 0.5.0 (planned) |  |
 | 5. Jewels | todo | phase-5-jewels | 0.6.0 (planned) |  |
@@ -44,8 +44,9 @@ Status values: todo · in progress · done
 <!-- anything Claude needs a human (PoE2 player) judgement on -->
 - Phase 1: reuse or remove the "Default" loadout every new build has?
 
-## Checkpoint 2026-12-17 (resume here)
-- Done: merged upstream dev (PoB 0.26.0) into `build-wizard` (only CLAUDE.md conflicted; kept ours) and pushed (#54, closed). The Phase 2 work, which had been on the 0.25 1.0 Export base, was rebased onto it and pushed to `phase-2-gems` (force-with-lease). Wizard specs 57 pass / 0 fail. The 0.25-based scratch branches are gone locally; backups: `backup/phase-2-pre-export`, `backup/try-export-p2-pre-0.26`. `origin/try-export` and `origin/try-export-p2` still exist and can be deleted.
-- In progress: #52 (weapon type flips between stages). Endgame weapon types are now passed to earlier stages (Planner, GearSolver, Adapter.WeaponTypes, spec/Wizard/weapon_type_spec.lua); uncommitted when this was written.
-- Not done: full `../spec` suite on 0.26.0; "tested with PoB" lines still say 0.25.0 (#45); 16-pair matrix re-run; #16.
-- Waiting on the user: #13, #14, #24, #49, #50, #53.
+## Checkpoint 2026-12-18 (resume here)
+- State: `phase-2-gems` = `origin/phase-2-gems` at f9e687023 (on build-wizard + PoB 0.26.0). Wizard suite 61 pass / 0 fail. Not run: full `../spec`, the 16-pair matrix on the Acts 5-6 stages.
+- Done this session: #54 upstream sync; #52 weapon type; #47 Acts 5-6 (Stages.questRules: PoB's Act 5/6 quests ignored, Cisterns 5% life at 55 and Blighted Crypt +40 Spirit kept, passive point budget stays PoB's own because PoB derives the level from points); UX blockers A1-A4 (Notes give the switch level, terms explained, error says how to clean up); #26 policy A (Notes say how many points may be weapon-set only); #7 option A groundwork (`update_manifest.py --source-repo`, `scripts/publish-update-channel.sh`, `docs/WIZARD_DISTRIBUTION.md`, branch name `wizard-release`).
+- Read-only research waiting on a decision (one question each, ask via the click prompt): #50 Hexblast companion (Despair) + corpse/ailment caveats; #49 Staggering Palm only borderline; #53 shotgun caveat for 5 skills; #13 floors (12 x level warning proposed); #14 movement skill Notes-only + 10% boss-skill margin; #51 speed-ups (measure, add pick-for-me determinism spec, then shared-solve and item caching); UX review B-level items.
+- Not done: first-install zip for #7 (manifest needs branch="wizard-release" platform="win32"; layout untested), product name / licence line / unofficial-fork label; #55 (Acts 5-6 quest rewards; area-level spec check skipped for them); "tested with PoB" lines still say 0.25.0 (#45); golden reference XMLs not regenerated (spec/Wizard/reference is untracked); `origin/try-export` and `origin/try-export-p2` can be deleted.
+- Waiting on the user: #13, #14, #24, #49, #50, #53; Act 5/6 weapon-set rule (#26 question 1: can the 24 points go on ordinary nodes?).
